@@ -58,11 +58,19 @@
   .ej-nombre{font-weight:700; font-size:15.5px;}
   .cod{font-size:11px; color:var(--suave); letter-spacing:.5px;}
   .series{display:flex; gap:7px; flex-wrap:wrap;}
-  .serie{min-width:62px; height:44px; border-radius:12px; background:var(--panel2); border:1px solid var(--linea);
-    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 8px;}
-  .serie span{font-size:9.5px; color:var(--suave); letter-spacing:.5px;}
-  .serie b{font-size:15px; font-weight:800;}
-  .serie.ok{background:rgba(62,207,142,.16); border-color:var(--acento);}
+  .serie{min-width:84px; height:48px; border-radius:12px; background:var(--panel2); border:1px solid var(--linea);
+    display:flex; align-items:stretch; overflow:hidden; padding:0;}
+  .serie .val{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 8px; gap:1px;}
+  .serie .val span{font-size:9.5px; color:var(--suave); letter-spacing:.5px;}
+  .serie .val b{font-size:15px; font-weight:800;}
+  .serie .rap{width:34px; display:grid; place-items:center; font-size:16px; color:var(--suave);
+    border-left:1px solid var(--linea); background:transparent;}
+  .serie.ok{background:rgba(62,207,142,.18); border-color:var(--acento); color:var(--texto);}
+  .serie.ok .val b{color:var(--acento);}
+  .serie.ok .rap{color:#06281a; background:var(--acento); border-left-color:transparent;}
+  .fab-descanso{position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:15;
+    background:var(--acento); color:#06281a; border-radius:999px; padding:12px 18px; font-weight:800; font-size:14px;
+    box-shadow:0 10px 26px rgba(62,207,142,.28);}
   .mini{font-size:11.5px; color:var(--suave);}
   .btn{background:var(--panel2); border:1px solid var(--linea); border-radius:12px; padding:9px 12px; font-size:13px; font-weight:600;}
   .btn.principal{background:var(--acento); color:#06281a; border-color:transparent;}
@@ -132,7 +140,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2711-2305</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2711-2314</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <button class="icono-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
@@ -238,6 +246,18 @@
   <div class="acc">
     <button class="btn" id="d-mas">+30″</button>
     <button class="btn rojo" id="d-quitar">Quitar</button>
+  </div>
+</div>
+
+<!-- salir -->
+<div class="velo oculto" id="velo-salir">
+  <div class="teclado">
+    <div class="cabecera"><div><div class="mini">Salir de la sesión</div><div style="font-size:19px;font-weight:800">Va guardada</div></div></div>
+    <p class="mini" style="margin:0 0 12px; line-height:1.45">Lo que llevas queda apuntado. Si sales, en la portada te saldrá <b>Continuar</b> con todo lo metido, y puedes seguir luego.</p>
+    <div class="fila-botones">
+      <button class="btn principal" id="salir-no">Seguir aquí</button>
+      <button class="btn" id="salir-si">Salir</button>
+    </div>
   </div>
 </div>
 
@@ -402,26 +422,41 @@ function pintaSesion(){
       if (e.nota) { const n = document.createElement("div"); n.className="mini"; n.textContent = e.nota; art.appendChild(n); }
       const series = document.createElement("div"); series.className = "series";
       reg.s.forEach((s, i) => {
-        const boton = document.createElement("button");
-        boton.className = "serie" + (s.hecho ? " ok" : "");
+        const caja = document.createElement("div");
+        caja.className = "serie" + (s.hecho ? " ok" : "");
         const valor = e.peso ? (s.kg!==null ? s.kg : (e.kg!==null ? e.kg : "—")) : (s.reps!==null ? s.reps + " r" : e.repsText);
-        boton.innerHTML = "<span>serie " + (i+1) + "</span><b>" + valor + "</b>";
-        boton.onclick = () => abreTeclado(e, i);
-        series.appendChild(boton);
+        const bval = document.createElement("button"); bval.className = "val";
+        bval.innerHTML = "<span>serie " + (i+1) + "</span><b>" + valor + "</b>";
+        bval.onclick = () => abreTeclado(e, i);
+        const brap = document.createElement("button"); brap.className = "rap"; brap.textContent = "✓";
+        brap.onclick = () => rapido(e, i);
+        caja.appendChild(bval); caja.appendChild(brap);
+        series.appendChild(caja);
       });
       art.appendChild(series);
       const botones = document.createElement("div"); botones.className = "fila-botones";
-      const ok = document.createElement("button"); ok.className = "btn" + (reg.s.every(s=>s.hecho)?" principal":"");
-      ok.textContent = reg.s.every(s=>s.hecho) ? "✓ hecho" : "marcar hecho";
-      ok.onclick = () => { reg.s.forEach(s=>s.hecho=true); st.idx = Math.min(st.orden.length-1, st.idx+1); guardar(); pintaSesion(); };
-      const ocup = document.createElement("button"); ocup.className = "btn"; ocup.textContent = "ocupado →";
+      const ocup = document.createElement("button"); ocup.className = "mini"; ocup.textContent = "está ocupado →";
       ocup.onclick = () => { st.orden.push(st.orden.splice(st.idx,1)[0]); guardar(); avisa("Al final de la cola"); pintaSesion(); };
-      botones.appendChild(ok); botones.appendChild(ocup);
+      botones.appendChild(ocup);
       art.appendChild(botones);
       div.appendChild(art);
     });
     cont.appendChild(div);
   });
+}
+
+function rapido(e, i){
+  const reg = st.reg[e.id]; if (!reg) return;
+  const s = reg.s[i];
+  if (s.hecho) { s.hecho = false; }
+  else {
+    if (e.peso && (s.kg === null || s.kg === undefined)) s.kg = e.kg;            // el peso de referencia
+    if (!e.peso && (s.reps === null || s.reps === undefined)) s.reps = parseInt(e.repsText, 10) || null;
+    s.hecho = true;
+    suena(1, 700, 0.08);
+  }
+  if (reg.s.every(x => x.hecho) && st.orden[st.idx] === e.id) st.idx = Math.min(st.orden.length - 1, st.idx + 1);
+  guardar(); pintaSesion();
 }
 
 /* ---------- CORE ---------- */
@@ -451,11 +486,18 @@ function pintaCore(){
     } else {
       const series = document.createElement("div"); series.className="series";
       reg.s.forEach((s,i)=>{
-        const b = document.createElement("button");
-        b.className = "serie" + (s.hecho?" ok":"");
-        b.innerHTML = "<span>vuelta " + (i+1) + "</span><b>" + (e.peso ? (s.kg!==null?s.kg:(e.kg!==null?e.kg:"—")) : (s.reps!==null?s.reps+" r":e.repsText)) + "</b>";
-        b.onclick = ()=> abreTeclado(e, i, true);
-        series.appendChild(b);
+        const caja = document.createElement("div");
+        caja.className = "serie" + (s.hecho?" ok":"");
+        const bval = document.createElement("button"); bval.className = "val";
+        bval.innerHTML = "<span>vuelta " + (i+1) + "</span><b>" + (e.peso ? (s.kg!==null?s.kg:(e.kg!==null?e.kg:"—")) : (s.reps!==null?s.reps+" r":e.repsText)) + "</b>";
+        bval.onclick = ()=> abreTeclado(e, i, true);
+        const brap = document.createElement("button"); brap.className = "rap"; brap.textContent = "✓";
+        brap.onclick = ()=>{ const r = st.reg[e.id];
+          if (s.hecho) s.hecho = false;
+          else { if (e.peso && s.kg===null) s.kg = e.kg; if (!e.peso && s.reps===null) s.reps = parseInt(e.repsText,10)||null; s.hecho = true; suena(1,700,0.08); }
+          guardar(); pintaCore(); };
+        caja.appendChild(bval); caja.appendChild(brap);
+        series.appendChild(caja);
       });
       art.appendChild(series);
     }
@@ -657,9 +699,12 @@ setInterval(tick, 200);
 /* ---------- arranque de pantallas ---------- */
 $("btn-ajustes").onclick = ()=>{ ver("p-ajustes"); pintaAjustes(); };
 $("aj-cerrar").onclick = ()=>{ ver("p-portada"); pintaPortada(); };
-$("s-salir").onclick = ()=>{ ver("p-portada"); pintaPortada(); };
-$("c-salir").onclick = ()=>{ ver("p-portada"); pintaPortada(); };
-$("m-salir").onclick = ()=>{ ver("p-portada"); pintaPortada(); };
+function pideSalir(){ $("velo-salir").classList.remove("oculto"); }
+$("s-salir").onclick = pideSalir;
+$("c-salir").onclick = pideSalir;
+$("m-salir").onclick = pideSalir;
+$("salir-no").onclick = ()=>{ $("velo-salir").classList.add("oculto"); };
+$("salir-si").onclick = ()=>{ $("velo-salir").classList.add("oculto"); ver("p-portada"); pintaPortada(); };
 $("m-play").onclick = ()=>{ st.mov.corriendo = !st.mov.corriendo; st.mov.t0 = Date.now(); guardar(); pintaMov(); };
 $("m-atras").onclick = ()=> movIr(st.mov.i-1);
 $("m-adelante").onclick = ()=> movIr(st.mov.i+1);
@@ -698,13 +743,12 @@ function pintaAjustes(){
 }
 
 /* ---------- botón de descanso en sesión ---------- */
-let barraDescanso = document.createElement("div");
-barraDescanso.className = "fila-botones";
-barraDescanso.id = "barra-descanso";
-barraDescanso.style.marginTop = "4px";
-barraDescanso.innerHTML = '<button class="btn principal" id="b-descanso">Descanso</button>';
-$("s-bloques").parentNode.appendChild(barraDescanso);
-$("b-descanso").onclick = ()=> empiezaDescanso(st.ajustes.descanso);
+const fab = document.createElement("button");
+fab.className = "fab-descanso";
+fab.id = "b-descanso";
+fab.textContent = "⏱ Descanso " + st.ajustes.descanso + "″";
+document.body.appendChild(fab);
+fab.onclick = ()=> empiezaDescanso(st.ajustes.descanso);
 
 /* ---------- arranque ---------- */
 document.documentElement.classList.toggle("claro", st.ajustes.tema==="claro");
