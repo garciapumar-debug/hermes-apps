@@ -87,6 +87,8 @@
   /* core */
   .core-ej{background:var(--panel); border:1px solid var(--linea); border-radius:14px; padding:12px;}
   .core-ej .cifra{font-size:26px; font-weight:800;}
+  .core-ej .cifra.grande{font-size:clamp(46px,15vw,64px); line-height:1; letter-spacing:1px; color:var(--acento);}
+  .core-ej .cifra.hecha{color:var(--acento);}
   .vuelta{display:flex; gap:6px; align-items:center; font-size:12px; color:var(--suave);}
   .punto{width:9px;height:9px;border-radius:50%;background:var(--linea);}
   .punto.on{background:var(--acento);}
@@ -140,7 +142,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2711-2334</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2711-2338</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -513,15 +515,28 @@ function pintaCore(){
     fila.innerHTML = "<span class='ej-nombre'>" + (idx+1) + ". " + e.nombre + "</span><span class='cod'>" + e.id + "</span>";
     art.appendChild(fila);
     if (e.tipo==="tiempo"){
-      const c = document.createElement("div"); c.className="cifra"; c.textContent = mmss(e.seg);
+      const activa = st.cuenta && st.cuenta.id === e.id;
+      const c = document.createElement("div");
+      c.className = "cifra" + (activa ? " grande" : "");
+      c.id = "cifra-" + e.id;
+      c.textContent = activa ? mmss((st.cuenta.fin - Date.now())/1000) : mmss(e.seg);
       art.appendChild(c);
-      reg.s.forEach((s,i)=>{
+      if (activa){
         const b = document.createElement("button");
-        b.className = "btn" + (s.hecho?" principal":"");
-        b.textContent = (s.hecho ? "✓ " : "hacer ") + "vuelta " + (i+1);
-        b.onclick = ()=>{ s.hecho = true; s.seg = e.seg; suena(1,660); guardar(); pintaCore(); };
+        b.className = "btn rojo"; b.textContent = "Parar";
+        b.onclick = ()=> pararCuenta();
         art.appendChild(b);
-      });
+      } else {
+        const fila = document.createElement("div"); fila.className = "fila-botones";
+        reg.s.forEach((s,i)=>{
+          const b = document.createElement("button");
+          b.className = "btn" + (s.hecho ? " principal" : "");
+          b.textContent = (s.hecho ? "✓ " : "") + "vuelta " + (i+1);
+          b.onclick = ()=> empiezaCuenta(e, i);
+          fila.appendChild(b);
+        });
+        art.appendChild(fila);
+      }
     } else {
       const series = document.createElement("div"); series.className="series";
       reg.s.forEach((s,i)=>{
@@ -542,6 +557,30 @@ function pintaCore(){
     }
     cont.appendChild(art);
   });
+}
+
+/* ---------- cuenta atrás de planchas (CORE) ---------- */
+function empiezaCuenta(e, i){
+  st.cuenta = {id: e.id, serie: i, dur: e.seg, fin: Date.now() + e.seg*1000, ultimoSeg: -1};
+  guardar(); pintaCore(); suena(1, 700, 0.1);
+}
+function pararCuenta(){
+  st.cuenta = null; guardar(); pintaCore();
+}
+function tickCuenta(){
+  const c = st.cuenta; if (!c) return;
+  const quedan = (c.fin - Date.now())/1000;
+  if (quedan <= 0){
+    const e = D.rutinas.CORE.ej.find(x => x.id === c.id);
+    const reg = st.reg[c.id];
+    if (reg && reg.s[c.serie]){ reg.s[c.serie].hecho = true; reg.s[c.serie].seg = c.dur; }
+    st.cuenta = null; guardar(); suena(2, 880, 0.14); avisa("Hecho"); pintaCore();
+    return;
+  }
+  const el = document.getElementById("cifra-" + c.id);
+  if (el) el.textContent = mmss(quedan);
+  const seg = Math.ceil(quedan);
+  if (seg <= 3 && seg !== c.ultimoSeg){ c.ultimoSeg = seg; suena(1, 990, 0.1); }
 }
 
 /* ---------- MOVILIDAD ---------- */
@@ -737,7 +776,7 @@ function pintaBarras(){
 /* ---------- tick ---------- */
 function tick(){
   if (st.modo==="A"||st.modo==="B"){ if (!$("p-sesion").classList.contains("oculto")) $("s-reloj").textContent = mmss((Date.now()-st.ini)/1000); }
-  if (st.modo==="CORE"){ if (!$("p-core").classList.contains("oculto")) $("c-reloj").textContent = mmss((Date.now()-st.ini)/1000); }
+  if (st.modo==="CORE"){ if (!$("p-core").classList.contains("oculto")) { $("c-reloj").textContent = mmss((Date.now()-st.ini)/1000); tickCuenta(); } }
   if (st.modo==="MOV" && !$("p-mov").classList.contains("oculto")){
     const m = st.mov;
     if (m.corriendo){
@@ -938,7 +977,7 @@ fab.onclick = ()=> empiezaDescanso(st.ajustes.descanso);
 document.documentElement.classList.toggle("claro", st.ajustes.tema==="claro");
 pintaPortada();
 ver("p-portada");
-window.__app = { st, tick, empieza, termina, pintaHistorial, abreGuardada, refrasea, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, D };
+window.__app = { st, tick, empieza, termina, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
