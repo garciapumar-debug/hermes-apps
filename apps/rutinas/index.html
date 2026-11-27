@@ -140,7 +140,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2711-2331</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2711-2334</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -373,7 +373,11 @@ function avisa(txt, ms=2400){
 
 /* ---------- navegación ---------- */
 const PANTALLAS = ["p-portada","p-sesion","p-core","p-mov","p-fin","p-ajustes","p-historial","p-guardada"];
-function ver(id){ PANTALLAS.forEach(p=>$(p).classList.toggle("oculto", p!==id)); }
+function ver(id){
+  PANTALLAS.forEach(p=>$(p).classList.toggle("oculto", p!==id));
+  const f = document.getElementById("b-descanso");
+  if (f) f.style.display = (id === "p-sesion") ? "" : "none";
+}
 
 /* ---------- portada ---------- */
 function pintaPortada(){
@@ -825,11 +829,14 @@ function pintaHistorial(){
 
 function abreGuardada(idx){
   guardada = st.historial[idx];
+  if (!guardada) return;
+  if (!guardada.reg) guardada.reg = {};        // sesiones guardadas antes de este cambio
   $("g-titulo").textContent = guardada.modo + " · " + guardada.fecha;
   $("g-detalle").textContent = guardada.min + " min";
   $("g-confirma").classList.add("oculto");
-  pintaGuardada();
   ver("p-guardada");
+  try { pintaGuardada(); }
+  catch (e) { $("g-series").innerHTML = "<div class='mini'>Esta sesión se guardó antes y no tiene los pesos sueltos; el resumen de arriba sí está.</div>"; }
 }
 
 function filaEditable(e, reg, f){
@@ -923,6 +930,7 @@ const fab = document.createElement("button");
 fab.className = "fab-descanso";
 fab.id = "b-descanso";
 fab.textContent = "⏱ Descanso " + st.ajustes.descanso + "″";
+fab.style.display = "none";
 document.body.appendChild(fab);
 fab.onclick = ()=> empiezaDescanso(st.ajustes.descanso);
 
