@@ -42,7 +42,11 @@
   .linea-sup{display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--suave);
     letter-spacing:1.2px; text-transform:uppercase; margin-bottom:10px; font-variant-numeric:tabular-nums;}
   .cuerpo{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:6px 4px;}
-  .icono{width:clamp(96px,30vw,150px); height:clamp(96px,30vw,150px); image-rendering:auto; opacity:.95;}
+  .icono{width:clamp(120px,36vw,190px); height:clamp(120px,36vw,190px); image-rendering:auto; opacity:1;
+    background:var(--panel); border:1px solid var(--linea); border-radius:18px; padding:8px; box-sizing:border-box;}
+  .sonido{position:fixed; top:10px; right:12px; z-index:9; width:44px; height:44px; border-radius:50%;
+    display:grid; place-items:center; font-size:19px; line-height:1; background:var(--panel); color:var(--texto);
+    border:1px solid var(--linea); cursor:pointer; padding:0;}
   .nombre{font-size:clamp(24px,7.6vw,40px); font-weight:800; line-height:1.12; margin:4px 0 0; text-wrap:balance;}
   .ingles{color:var(--suave); font-size:clamp(12px,3.6vw,15px); letter-spacing:.4px;}
   .chip{display:inline-block; margin-top:8px; padding:5px 12px; border:1px solid var(--linea); border-radius:999px;
@@ -70,6 +74,8 @@
 </style>
 </head>
 <body>
+
+<button class="sonido" id="sonido" aria-label="Sonido">🔊</button>
 
 <section id="portada">
   <h1>MOVILIDAD<br>Y ESTIRAMIENTOS</h1>
@@ -118,10 +124,11 @@ const $ = (id) => document.getElementById(id);
 const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
 
 let i = 0, resto = 0, corriendo = false, t0 = 0, restaAlPausar = 0, raf = null, avisado = false;
-let audio = null, mudo = false, wake = null;
+let audio = null, wake = null, ultimoSeg = -1;
+let mudo = localStorage.getItem("mov-mudo") === "1";
 
 /* --- pitido y vibración --- */
-function suena(veces = 1, tono = 880) {
+function suena(veces = 1, tono = 880, dur = 0.22) {
   if (!mudo) {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -131,14 +138,28 @@ function suena(veces = 1, tono = 880) {
         const t = audio.currentTime + k * 0.26;
         o.type = "sine"; o.frequency.value = tono + k * 90;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.24);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
       }
     } catch (e) {}
   }
   if (navigator.vibrate) navigator.vibrate(veces === 1 ? 70 : [40, 70, 40]);
 }
+function pintaSonido() {
+  const b = $("sonido");
+  b.textContent = mudo ? "🔇" : "🔊";
+  b.setAttribute("aria-pressed", String(!mudo));
+}
+$("sonido").onclick = (ev) => {
+  ev.stopPropagation();
+  mudo = !mudo;
+  localStorage.setItem("mov-mudo", mudo ? "1" : "0");
+  pintaSonido();
+  if (!mudo) suena(1, 990, 0.12);
+};
+pintaSonido();
+
 function avisa(texto, ms = 2600) {
   const a = $("aviso");
   a.textContent = texto; a.classList.add("ver");
@@ -167,6 +188,9 @@ function bucle() {
   const quedan = (fin - Date.now()) / 1000;
   const e = EJS[i];
   const transcurrido = e.s - quedan;
+  /* pi-pi-pi en los tres últimos segundos */
+  const seg = Math.ceil(quedan);
+  if (quedan > 0 && seg <= 3 && seg !== ultimoSeg) { ultimoSeg = seg; suena(1, 990, 0.12); }
   $("reloj").textContent = mmss(Math.max(0, quedan));
   $("prog").style.width = Math.min(100, (transcurrido / e.s) * 100) + "%";
   $("resto").textContent = mmss(TOTAL - e.inicio - Math.min(e.s, transcurrido));
@@ -191,7 +215,7 @@ function pausa() {
 function ir(n, pitido = true) {
   if (n >= EJS.length) return final();
   if (n < 0) n = 0;
-  i = n; resto = EJS[i].s; avisado = false;
+  i = n; resto = EJS[i].s; avisado = false; ultimoSeg = -1;
   $("prog").style.width = "0%";
   pinta();
   if (pitido) suena(1);
