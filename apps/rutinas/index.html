@@ -140,10 +140,13 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2711-2319</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2711-2331</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
-    <button class="icono-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
+    <div style="display:flex;gap:8px">
+      <button class="icono-btn" id="btn-historial" aria-label="Sesiones guardadas">🗂</button>
+      <button class="icono-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
+    </div>
   </div>
   <div class="pista" id="p-pista"></div>
   <div class="tarjetas" id="p-tarjetas"></div>
@@ -227,6 +230,35 @@
   <div id="f-barras-wrap" class="oculto" style="margin-top:14px">
     <div class="sub">Volumen frente a la última sesión igual</div>
     <div class="barras" id="f-barras"></div>
+  </div>
+</section>
+
+<!-- HISTORIAL -->
+<section class="pantalla oculto" id="p-historial">
+  <div class="cab"><div class="titulo">Sesiones guardadas</div><button class="icono-btn" id="h-cerrar">✕</button></div>
+  <div class="sub" id="h-cuenta"></div>
+  <div id="h-lista" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<!-- SESIÓN GUARDADA -->
+<section class="pantalla oculto" id="p-guardada">
+  <div class="cab">
+    <div><div class="titulo" id="g-titulo"></div><div class="sub" id="g-detalle"></div></div>
+    <button class="icono-btn" id="g-cerrar">✕</button>
+  </div>
+  <div class="resumen"><pre id="g-texto"></pre></div>
+  <div class="sub">Cómo fue</div>
+  <div class="rpe" id="g-rpe"></div>
+  <div class="sub" id="g-edit-titulo">Pesos apuntados</div>
+  <div id="g-series" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="fila-botones">
+    <button class="btn principal" id="g-copiar">Copiar</button>
+    <button class="btn rojo" id="g-borrar">Borrar sesión</button>
+  </div>
+  <div class="fila-botones oculto" id="g-confirma">
+    <span class="mini" style="flex:1">Se borra de la lista y no se puede recuperar.</span>
+    <button class="btn rojo" id="g-si">Sí, borrar</button>
+    <button class="btn" id="g-no">No</button>
   </div>
 </section>
 
@@ -340,7 +372,7 @@ function avisa(txt, ms=2400){
 }
 
 /* ---------- navegación ---------- */
-const PANTALLAS = ["p-portada","p-sesion","p-core","p-mov","p-fin","p-ajustes"];
+const PANTALLAS = ["p-portada","p-sesion","p-core","p-mov","p-fin","p-ajustes","p-historial","p-guardada"];
 function ver(id){ PANTALLAS.forEach(p=>$(p).classList.toggle("oculto", p!==id)); }
 
 /* ---------- portada ---------- */
@@ -552,18 +584,27 @@ function refrescaDescanso(){
 
 /* ---------- teclado ---------- */
 let teclado = {ej:null, serie:0, core:false, buf:""};
-function abreTeclado(e, i, core){
-  teclado = {ej:e, serie:i, core:!!core, buf:""};
-  const s = st.reg[e.id].s[i];
-  const actual = e.peso ? s.kg : s.reps;
-  teclado.buf = actual===null||actual===undefined ? "" : String(actual).replace(".",",");
+function abreTeclado(e, i, core, fila){
+  teclado = {ej:e, serie:i, core:!!core, buf:"", fila: fila || null};
+  const destino = teclado.fila ? teclado.fila.reg : st.reg;
+  const s = destino[e.id].s[i];
+  /* el valor anterior se enseña pero NO se escribe encima: al teclear se reemplaza */
+  teclado.previo = e.peso ? s.kg : s.reps;
+  teclado.buf = "";
   $("t-titulo").textContent = e.nombre + " · serie " + (i+1);
   $("t-unidad").textContent = e.peso ? "kg" : "repes";
   $("velo").classList.remove("oculto");
   pintaTeclado();
 }
 function pintaTeclado(){
-  $("t-valor").textContent = teclado.buf === "" ? "0" : teclado.buf;
+  const p = teclado.previo;
+  $("t-valor").textContent = teclado.buf !== "" ? teclado.buf
+    : (p !== null && p !== undefined ? String(p).replace(".", ",") : "0");
+  $("t-valor").style.opacity = teclado.buf === "" ? ".55" : "1";
+}
+function valorTeclado(){
+  if (teclado.buf !== "") return numero(teclado.buf);
+  return (teclado.previo !== null && teclado.previo !== undefined) ? teclado.previo : null;
 }
 function tecla(txt){
   if (teclado.buf.length < 6) teclado.buf += txt;
@@ -577,18 +618,22 @@ document.querySelectorAll(".tecla").forEach(b=>{
     if (acc==="coma"){ if (!teclado.buf.includes(",")) teclado.buf += ","; pintaTeclado(); }
     if (acc==="cancela"){ $("velo").classList.add("oculto"); }
     if (acc==="mismo"){  // el mismo valor en las tres series
-      const v = numero(teclado.buf); if (v===null) return;
-      const e = teclado.ej, reg = st.reg[e.id];
+      const v = valorTeclado(); if (v===null) return;
+      const e = teclado.ej, reg = (teclado.fila ? teclado.fila.reg : st.reg)[e.id];
       if (teclado.core || !e.peso){ reg.s.forEach(s=>{ s.reps = v; s.hecho = true; }); }
       else reg.s.forEach(s=>{ s.kg = v; s.hecho = true; });
-      guardar(); $("velo").classList.add("oculto"); teclado.core ? pintaCore() : pintaSesion();
+      guardar(); $("velo").classList.add("oculto");
+      if (teclado.fila) return refrasea();
+      teclado.core ? pintaCore() : pintaSesion();
     }
     if (acc==="ok"){
-      const v = numero(teclado.buf); if (v===null) return;
-      const e = teclado.ej, s = st.reg[e.id].s[teclado.serie];
+      const v = valorTeclado(); if (v===null) return;
+      const destino = teclado.fila ? teclado.fila.reg : st.reg;
+      const e = teclado.ej, s = destino[e.id].s[teclado.serie];
       if (e.peso) s.kg = v; else s.reps = v;
       s.hecho = true;
       guardar(); $("velo").classList.add("oculto");
+      if (teclado.fila) return refrasea();
       if (teclado.core) pintaCore(); else { pintaSesion(); }
     }
   };
@@ -604,9 +649,10 @@ function termina(){
   st.fin = Date.now();
   const dur = Math.round((st.fin - st.ini)/60000);
   const reg = st.historial[0];
-  const fila = {fecha: HOY(), modo: st.modo, min: dur, rpe: st.rpe, vol: volumenSesion(), texto: resumenTexto()};
+  const fila = {id: Date.now(), fecha: HOY(), modo: st.modo, min: dur, rpe: st.rpe, vol: volumenSesion(),
+                 reg: JSON.parse(JSON.stringify(st.reg)), texto: resumenTexto()};
   st.historial.unshift(fila);
-  if (st.historial.length > 20) st.historial.pop();
+  if (st.historial.length > 40) st.historial.pop();
   guardar();
   $("f-titulo").textContent = "Sesión " + st.modo + " · " + dur + " min";
   $("f-detalle").textContent = "Copia el resumen y pégamelo en el chat.";
@@ -618,27 +664,34 @@ function termina(){
 }
 
 function resumenTexto(){
+  return resumenDe(st.modo, st.reg, st.rpe,
+                   Math.round(((st.fin||Date.now()) - st.ini)/60000), HOY());
+}
+
+function resumenDe(modo, registro, rpe, minutos, fecha){
   const L = [];
-  L.push(st.modo + " · " + HOY() + " · " + Math.round(((st.fin||Date.now()) - st.ini)/60000) + " min");
-  if (st.modo==="A"||st.modo==="B"){
-    D.rutinas[st.modo].bloques.forEach(b => b.ej.forEach(e => {
-      const reg = st.reg[e.id]; if (!reg) return;
+  L.push(modo + " · " + fecha + " · " + minutos + " min");
+  if (modo==="A"||modo==="B"){
+    D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
+      const reg = registro[e.id]; if (!reg) return;
       const vals = reg.s.map((s,i) => {
         if (e.peso) return s.kg!==null ? String(s.kg).replace(".",",") : (e.kg!==null ? String(e.kg).replace(".",",") : "-");
         return String(s.reps!==null ? s.reps : e.repsText).replace(/[^0-9]/g,"") || "-";
       });
       L.push(e.id + " " + vals.join(" "));
     }));
-  } else if (st.modo==="CORE"){
+  } else if (modo==="CORE"){
     D.rutinas.CORE.ej.forEach(e => {
-      const reg = st.reg[e.id];
-      const vals = reg.s.map(s => e.tipo==="tiempo" ? (s.seg||e.seg) : (e.peso ? (s.kg!==null?s.kg:e.kg) : (s.reps!==null?s.reps:e.repsText)));
+      const reg = registro[e.id]; if (!reg) return;
+      const vals = reg.s.map(s => e.tipo==="tiempo"
+        ? (s.seg || e.seg)
+        : (e.peso ? (s.kg!==null ? s.kg : (e.kg!==null ? e.kg : "-")) : (s.reps!==null ? s.reps : e.repsText)));
       L.push(e.id + " " + vals.join(" "));
     });
   } else {
     L.push("movilidad completa · " + D.rutinas.MOV.ej.length + " ejercicios");
   }
-  if (st.rpe) L.push("RPE " + st.rpe);
+  if (rpe) L.push("RPE " + rpe);
   return L.join("\n");
 }
 
@@ -747,6 +800,103 @@ $("f-json").onclick = ()=>{
 };
 $("f-cerrar").onclick = ()=>{ st.modo=null; st.fin=null; guardar(); ver("p-portada"); pintaPortada(); };
 
+/* ---------- historial ---------- */
+let guardada = null;
+
+function ejDeTodo(id){
+  const e = ejDe(id); if (e) return e;
+  return D.rutinas.CORE.ej.find(x => x.id === id) || null;
+}
+
+function pintaHistorial(){
+  const c = $("h-lista"); c.innerHTML = "";
+  $("h-cuenta").textContent = st.historial.length
+    ? st.historial.length + (st.historial.length === 1 ? " sesión" : " sesiones") + " · la última arriba"
+    : "Todavía no hay ninguna guardada";
+  st.historial.forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.className = "tarjeta"; b.style.minHeight = "0"; b.style.textAlign = "left";
+    b.innerHTML = "<b style='font-size:16px'>" + f.modo + " · " + f.fecha + "</b>" +
+                  "<div class='det'>" + f.min + " min" + (f.rpe ? " · " + f.rpe : "") + "</div>";
+    b.onclick = () => abreGuardada(idx);
+    c.appendChild(b);
+  });
+}
+
+function abreGuardada(idx){
+  guardada = st.historial[idx];
+  $("g-titulo").textContent = guardada.modo + " · " + guardada.fecha;
+  $("g-detalle").textContent = guardada.min + " min";
+  $("g-confirma").classList.add("oculto");
+  pintaGuardada();
+  ver("p-guardada");
+}
+
+function filaEditable(e, reg, f){
+  const art = document.createElement("div"); art.className = "ej";
+  const fila = document.createElement("div"); fila.className = "ej-fila";
+  fila.innerHTML = "<span class='ej-nombre'>" + e.nombre + "</span><span class='cod'>" + e.id + "</span>";
+  art.appendChild(fila);
+  const series = document.createElement("div"); series.className = "series";
+  reg.s.forEach((s, i) => {
+    const caja = document.createElement("div"); caja.className = "serie";
+    const bval = document.createElement("button"); bval.className = "val";
+    const valor = e.peso ? (s.kg !== null ? s.kg : (e.kg !== null ? e.kg : "—"))
+                         : (s.reps !== null ? s.reps + " r" : e.repsText);
+    bval.innerHTML = "<span>serie " + (i+1) + "</span><b>" + valor + "</b>";
+    bval.onclick = () => abreTeclado(e, i, e.tipo === "tiempo", f);
+    caja.appendChild(bval);
+    series.appendChild(caja);
+  });
+  art.appendChild(series);
+  return art;
+}
+
+function pintaGuardada(){
+  const f = guardada;
+  $("g-texto").textContent = f.texto;
+  const c = $("g-rpe"); c.innerHTML = "";
+  RPES.forEach(r => {
+    const b = document.createElement("button");
+    b.className = "btn" + (f.rpe === r ? " activo" : "");
+    b.textContent = r;
+    b.onclick = () => { f.rpe = r; refrasea(); };
+    c.appendChild(b);
+  });
+  const cont = $("g-series"); cont.innerHTML = "";
+  if (f.modo === "A" || f.modo === "B"){
+    D.rutinas[f.modo].bloques.forEach(b => b.ej.forEach(e => {
+      if (f.reg[e.id]) cont.appendChild(filaEditable(e, f.reg[e.id], f));
+    }));
+  } else if (f.modo === "CORE"){
+    D.rutinas.CORE.ej.forEach(e => { if (f.reg[e.id]) cont.appendChild(filaEditable(e, f.reg[e.id], f)); });
+  } else {
+    cont.innerHTML = "<div class='mini'>La movilidad no tiene pesos que editar.</div>";
+  }
+}
+
+function refrasea(){
+  guardada.texto = resumenDe(guardada.modo, guardada.reg, guardada.rpe, guardada.min, guardada.fecha);
+  guardar(); pintaGuardada();
+}
+
+$("btn-historial").onclick = () => { pintaHistorial(); ver("p-historial"); };
+$("h-cerrar").onclick = () => { ver("p-portada"); pintaPortada(); };
+$("g-cerrar").onclick = () => { pintaHistorial(); ver("p-historial"); };
+$("g-copiar").onclick = async () => {
+  const t = $("g-texto").textContent;
+  try{ await navigator.clipboard.writeText(t); avisa("Copiado"); }
+  catch(e){ const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); avisa("Copiado"); }
+};
+$("g-borrar").onclick = () => $("g-confirma").classList.remove("oculto");
+$("g-no").onclick = () => $("g-confirma").classList.add("oculto");
+$("g-si").onclick = () => {
+  st.historial = st.historial.filter(x => x !== guardada);
+  guardada = null; guardar();
+  $("g-confirma").classList.add("oculto");
+  pintaHistorial(); ver("p-historial");
+};
+
 /* ---------- ajustes ---------- */
 function pintaAjustes(){
   const c = $("aj-lista"); c.innerHTML = "";
@@ -780,7 +930,7 @@ fab.onclick = ()=> empiezaDescanso(st.ajustes.descanso);
 document.documentElement.classList.toggle("claro", st.ajustes.tema==="claro");
 pintaPortada();
 ver("p-portada");
-window.__app = { st, tick, empieza, termina, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, D };
+window.__app = { st, tick, empieza, termina, pintaHistorial, abreGuardada, refrasea, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
