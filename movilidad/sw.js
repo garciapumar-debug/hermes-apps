@@ -1,5 +1,5 @@
 /* Movilidad · caché offline. Lo reescribe app_publica.py en cada publicación. */
-const CACHE = "movilidad-7eaa1abce8";
+const CACHE = "movilidad-12bc4fd667";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-96.png", "./icon-144.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -11,6 +11,18 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  const esHTML = e.request.mode === "navigate" || (e.request.headers.get("accept") || "").includes("text/html");
+  if (esHTML) {
+    /* red primero: así una versión nueva entra a la primera; sin red, la copia guardada */
+    e.respondWith(
+      fetch(e.request).then((resp) => {
+        const copia = resp.clone();
+        caches.open(CACHE).then((c) => c.put("./index.html", copia));
+        return resp;
+      }).catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) =>
       hit || fetch(e.request).then((resp) => {
