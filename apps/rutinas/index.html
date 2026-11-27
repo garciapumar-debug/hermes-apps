@@ -140,7 +140,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2711-2314</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2711-2319</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <button class="icono-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
@@ -254,10 +254,18 @@
   <div class="teclado">
     <div class="cabecera"><div><div class="mini">Salir de la sesión</div><div style="font-size:19px;font-weight:800">Va guardada</div></div></div>
     <p class="mini" style="margin:0 0 12px; line-height:1.45">Lo que llevas queda apuntado. Si sales, en la portada te saldrá <b>Continuar</b> con todo lo metido, y puedes seguir luego.</p>
-    <div class="fila-botones">
-      <button class="btn principal" id="salir-no">Seguir aquí</button>
-      <button class="btn" id="salir-si">Salir</button>
+    <div class="fila-botones" id="salir-opciones">
+      <button class="btn principal" id="salir-continuar">Continuar</button>
+      <button class="btn" id="salir-pausar">Pausar</button>
+      <button class="btn" id="salir-terminar">Dar por terminada</button>
+      <button class="btn rojo" id="salir-eliminar">Eliminar sesión</button>
     </div>
+    <div class="fila-botones oculto" id="salir-confirma">
+      <span class="mini" style="flex:1">Se borra lo apuntado de esta sesión y no queda nada.</span>
+      <button class="btn rojo" id="salir-borrar">Sí, borrar</button>
+      <button class="btn" id="salir-atras">No</button>
+    </div>
+    <p class="mini oculto" id="salir-nota" style="margin:10px 0 0">Pausar: sales y en la portada te sale <b>Continuar</b>. Dar por terminada: cierra y te da el resumen para copiar. Eliminar: no se apunta nada.</p>
   </div>
 </div>
 
@@ -434,11 +442,6 @@ function pintaSesion(){
         series.appendChild(caja);
       });
       art.appendChild(series);
-      const botones = document.createElement("div"); botones.className = "fila-botones";
-      const ocup = document.createElement("button"); ocup.className = "mini"; ocup.textContent = "está ocupado →";
-      ocup.onclick = () => { st.orden.push(st.orden.splice(st.idx,1)[0]); guardar(); avisa("Al final de la cola"); pintaSesion(); };
-      botones.appendChild(ocup);
-      art.appendChild(botones);
       div.appendChild(art);
     });
     cont.appendChild(div);
@@ -699,12 +702,35 @@ setInterval(tick, 200);
 /* ---------- arranque de pantallas ---------- */
 $("btn-ajustes").onclick = ()=>{ ver("p-ajustes"); pintaAjustes(); };
 $("aj-cerrar").onclick = ()=>{ ver("p-portada"); pintaPortada(); };
-function pideSalir(){ $("velo-salir").classList.remove("oculto"); }
+function pideSalir(){
+  $("salir-opciones").classList.remove("oculto");
+  $("salir-confirma").classList.add("oculto");
+  $("velo-salir").classList.remove("oculto");
+}
 $("s-salir").onclick = pideSalir;
 $("c-salir").onclick = pideSalir;
 $("m-salir").onclick = pideSalir;
-$("salir-no").onclick = ()=>{ $("velo-salir").classList.add("oculto"); };
-$("salir-si").onclick = ()=>{ $("velo-salir").classList.add("oculto"); ver("p-portada"); pintaPortada(); };
+$("salir-continuar").onclick = ()=>{ $("velo-salir").classList.add("oculto"); };
+$("salir-pausar").onclick = ()=>{          /* sale y se puede retomar */
+  $("velo-salir").classList.add("oculto");
+  if (st.mov) st.mov.corriendo = false;
+  guardar(); ver("p-portada"); pintaPortada();
+};
+$("salir-terminar").onclick = ()=>{        /* cierra la sesión y da el resumen */
+  $("velo-salir").classList.add("oculto");
+  termina();
+};
+$("salir-eliminar").onclick = ()=>{
+  $("salir-opciones").classList.add("oculto");
+  $("salir-confirma").classList.remove("oculto");
+};
+$("salir-atras").onclick = ()=>{ pideSalir(); };
+$("salir-borrar").onclick = ()=>{          /* no queda nada de esa sesión */
+  $("velo-salir").classList.add("oculto");
+  st.modo = null; st.fin = null; st.reg = {}; st.orden = []; st.idx = 0;
+  st.descanso = {activo:false, fin:0, dur:0}; st.rpe = null;
+  guardar(); ver("p-portada"); pintaPortada();
+};
 $("m-play").onclick = ()=>{ st.mov.corriendo = !st.mov.corriendo; st.mov.t0 = Date.now(); guardar(); pintaMov(); };
 $("m-atras").onclick = ()=> movIr(st.mov.i-1);
 $("m-adelante").onclick = ()=> movIr(st.mov.i+1);
