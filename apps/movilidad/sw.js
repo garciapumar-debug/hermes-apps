@@ -1,5 +1,5 @@
 /* Movilidad · caché offline. Lo reescribe app_publica.py en cada publicación. */
-const CACHE = "movilidad-1725ce5dfa";
+const CACHE = "movilidad-356b85a28e";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-96.png", "./icon-144.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
