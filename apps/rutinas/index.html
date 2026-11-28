@@ -110,6 +110,9 @@
     border:1px solid var(--linea); border-radius:18px; padding:8px;}
   .mov-nombre{font-size:clamp(24px,7.6vw,40px); font-weight:800; line-height:1.12;}
   .mov-ingles{color:var(--suave); font-size:13px;}
+  .sig-fila{display:flex; align-items:center; gap:8px; min-width:0;}
+  .mini-ico{width:42px; height:42px; border-radius:10px; background:var(--panel2); border:1px solid var(--linea);
+    padding:3px; box-sizing:border-box; flex:0 0 auto;}
   .mov-reloj{font-size:clamp(56px,17vw,96px); font-weight:800; line-height:1;}
   .chip{display:inline-block; padding:5px 12px; border:1px solid var(--linea); border-radius:999px;
     color:var(--suave); font-size:11.5px; letter-spacing:1.4px; text-transform:uppercase;}
@@ -153,7 +156,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1402</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1435</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -217,7 +220,8 @@
   </div>
   <div class="bloque">
     <div class="ej" style="border-top:none">
-      <div class="ej-fila"><span class="mini">Siguiente</span><b id="m-siguiente" style="font-size:13px">—</b></div>
+      <div class="ej-fila" style="align-items:center"><span class="mini">Siguiente</span>
+        <span class="sig-fila"><img class="mini-ico" id="m-sig-ico" alt=""><b id="m-siguiente" style="font-size:13px">—</b></span></div>
       <div class="fila-botones">
         <button class="btn" id="m-atras">‹ Atrás</button>
         <button class="btn principal" id="m-play">Pausa</button>
@@ -683,6 +687,9 @@ function pintaMov(){
   $("m-prog").style.width = ((i + (1 - st.mov.resto/e.s)) / E.length * 100) + "%";
   const sig = E[i+1];
   $("m-siguiente").textContent = sig ? (sig.n + " · " + mmss(sig.s)) : "final";
+  const sico = $("m-sig-ico");
+  if (sig && sig.ico){ sico.src = sig.ico; sico.style.display = ""; }
+  else { sico.removeAttribute("src"); sico.style.display = "none"; }
   const total = E.reduce((a,x)=>a+x.s,0), hecho = E.slice(0,i).reduce((a,x)=>a+x.s,0) + (e.s - st.mov.resto);
   $("m-resto").textContent = mmss(total - hecho);
   $("m-play").textContent = st.mov.corriendo ? "Pausa" : "Seguir";
