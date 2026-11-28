@@ -41,6 +41,7 @@
   .tarjeta{background:var(--panel); border:1px solid var(--linea); border-radius:18px; padding:16px 14px; text-align:left;
     display:flex; flex-direction:column; gap:6px; min-height:112px;}
   .tarjeta b{font-size:22px; font-weight:800;}
+  .tarjeta .tit-rutina{font-size:10.5px; font-weight:700; letter-spacing:.3px; line-height:1.3; color:var(--texto);}
   .tarjeta .det{color:var(--suave); font-size:12px; line-height:1.35;}
   .tarjeta.a{border-color:#2f6b4f;} .tarjeta.b{border-color:#2d5673;}
   .tarjeta.core{border-color:#6b5a2f;} .tarjeta.mov{border-color:#4a436b;}
@@ -203,7 +204,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1735</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1745</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -212,7 +213,6 @@
       <button class="icono-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
     </div>
   </div>
-  <div class="pista" id="p-pista"></div>
   <div class="tarjetas" id="p-tarjetas"></div>
   <div class="abiertas oculto" id="p-abiertas"></div>
 </section>
@@ -531,16 +531,14 @@ function mezclaRegistro(){
 /* ---------- portada ---------- */
 function pintaPortada(){
   $("p-ciclo").textContent = "Ciclo " + D.ciclo.n + " · " + D.ciclo.reps + " repes" + (D.demo ? " · DEMO" : "");
-  const ult = st.historial[0];
-  $("p-pista").innerHTML = ult
-    ? "La última fue <b>" + ult.modo + "</b>, el " + ult.fecha + ". " + (ult.modo==="A" ? "Toca <b>B</b>." : ult.modo==="B" ? "Toca <b>A</b>." : "Toca <b>A</b> o <b>B</b>.")
-    : "Todavía no hay sesiones apuntadas.";
   const t = $("p-tarjetas"); t.innerHTML = "";
   [["A","a"],["B","b"],["CORE","core"],["MOV","mov"]].forEach(([k,cls])=>{
     const r = D.rutinas[k]; if(!r) return;
     const b = document.createElement("button");
     b.className = "tarjeta " + cls;
-    b.innerHTML = "<b>" + (k==="MOV" ? "Movilidad" : k) + "</b><div class='det'>" + r.detalle + "</div>";
+    b.innerHTML = "<b>" + (k==="MOV" ? "Movilidad" : k) + "</b>" +
+      ((k==="A" || k==="B") ? "<div class='tit-rutina'>" + r.nombre + "</div>" : "") +
+      "<div class='det'>" + r.detalle + "</div>";
     b.onclick = () => empieza(k);
     t.appendChild(b);
   });
