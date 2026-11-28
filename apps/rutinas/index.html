@@ -172,7 +172,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1508</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1511</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -253,12 +253,10 @@
 <section class="pantalla oculto" id="p-fin">
   <div class="cab"><div class="titulo" id="f-titulo">Sesión terminada</div></div>
   <div class="sub" id="f-detalle"></div>
-  <div class="pista" style="font-size:12.5px">Toca <b>Compartir</b> y elige este grupo (o <b>Copiar</b> y pégalo). No se apunta nada hasta que lo haga yo.</div>
+  <div class="pista" style="font-size:12.5px">Toca <b>Copiar</b> y pégamelo en el chat. No se apunta nada hasta que lo haga yo.</div>
   <div class="resumen"><pre id="f-texto"></pre></div>
   <div class="fila-botones">
-    <button class="btn principal" id="f-compartir">Compartir</button>
-    <button class="btn" id="f-copiar">Copiar resumen</button>
-    <button class="btn" id="f-json">Exportar JSON</button>
+    <button class="btn principal" id="f-copiar">Copiar resumen</button>
     <button class="btn" id="f-cerrar">Cerrar</button>
   </div>
   <div class="sub" style="margin-top:6px">¿Cómo ha ido?</div>
@@ -1043,23 +1041,10 @@ $("m-atras").onclick = ()=> movIr(st.mov.i-1);
 $("m-adelante").onclick = ()=> movIr(st.mov.i+1);
 $("d-mas").onclick = ()=>{ if (st.descanso.activo){ st.descanso.fin += 30000; guardar(); refrescaDescanso(); } };
 $("d-quitar").onclick = ()=>{ st.descanso.activo = false; guardar(); refrescaDescanso(); };
-$("f-compartir").onclick = async ()=>{        /* la hoja del móvil: se elige el grupo y se manda */
-  const t = $("f-texto").textContent;
-  if (navigator.share){
-    try{ await navigator.share({title: "Sesión " + (st.modo || ""), text: t}); return; }
-    catch(e){ if (e && e.name === "AbortError") return; }
-  }
-  try{ await navigator.clipboard.writeText(t); avisa("Copiado: pégalo en el grupo"); }
-  catch(e){ avisa("Usa el botón Copiar"); }
-};
 $("f-copiar").onclick = async ()=>{
   const t = $("f-texto").textContent;
   try{ await navigator.clipboard.writeText(t); avisa("Copiado"); }
   catch(e){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); avisa("Copiado"); }
-};
-$("f-json").onclick = ()=>{
-  const blob = new Blob([JSON.stringify({modo:st.modo, fecha:HOY(), reg:st.reg, rpe:st.rpe}, null, 1)], {type:"application/json"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sesion-" + HOY() + ".json"; a.click();
 };
 $("f-cerrar").onclick = ()=>{ sueltaActiva(); guardar(); ver("p-portada"); pintaPortada(); };
 
