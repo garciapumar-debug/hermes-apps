@@ -46,6 +46,16 @@
   .tarjeta.core{border-color:#6b5a2f;} .tarjeta.mov{border-color:#4a436b;}
   .pista{background:var(--panel2); border:1px solid var(--linea); border-radius:14px; padding:10px 12px; font-size:13px; color:var(--suave);}
   .pista b{color:var(--texto);}
+  /* sesiones a medias: una tarjeta cada una, con continuar y terminar */
+  .abiertas{display:flex; flex-direction:column; gap:10px;}
+  .abierta{background:var(--panel); border:1px solid var(--linea); border-left:3px solid var(--acento);
+    border-radius:14px; padding:11px 13px; display:flex; flex-direction:column; gap:8px;}
+  .ab-cab{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+  .ab-cab b{font-size:17px; font-weight:800;}
+  .ab-cab span{font-size:12.5px; color:var(--texto);}
+  .ab-sub{font-size:11.5px; color:var(--suave);}
+  .ab-botones{display:flex; gap:8px;}
+  .ab-botones .btn{flex:1; text-align:center; padding:10px 8px;}
 
   /* sesión */
   .barra-sup{display:flex; align-items:center; justify-content:space-between; gap:8px;}
@@ -157,7 +167,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1437</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1453</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -167,7 +177,7 @@
   </div>
   <div class="pista" id="p-pista"></div>
   <div class="tarjetas" id="p-tarjetas"></div>
-  <div class="pista oculto" id="p-continuar"></div>
+  <div class="abiertas oculto" id="p-abiertas"></div>
 </section>
 
 <!-- SESIÓN A/B -->
@@ -317,7 +327,7 @@
       <button class="btn rojo" id="salir-borrar">Sí, borrar</button>
       <button class="btn" id="salir-atras">No</button>
     </div>
-    <p class="mini oculto" id="salir-nota" style="margin:10px 0 0">Pausar: sales y en la portada te sale <b>Continuar</b>. Dar por terminada: cierra y te da el resumen para copiar. Eliminar: no se apunta nada.</p>
+    <p class="mini oculto" id="salir-nota" style="margin:10px 0 0">Pausar: la sesión <b>se queda en la portada</b> y la retomas cuando quieras (aunque hagas otra cosa entre medias). Dar por terminada: la cierra y te da el resumen con lo que hayas hecho. Eliminar: no se apunta nada.</p>
   </div>
 </div>
 
@@ -357,14 +367,43 @@ const HOY = () => new Date().toISOString().slice(0,10);
 /* ---------- estado ---------- */
 const st = cargar() || {
   ajustes: {sonido:true, vibra:true, tema:"oscuro", descanso:90, plancha:45},
-  modo:null, ini:0, fin:null, cursor:-1, reg:{},
+  modo:null, ini:0, fin:null, cursor:-1, reg:{}, abiertas:{}, acum:0, iniFecha:null,
   core:{vuelta:1}, mov:{i:0, resto:0, corriendo:false},
   descanso:{activo:false, fin:0, dur:0}, rpe:null, historial:[]
 };
 st.ajustes = Object.assign({sonido:true, vibra:true, tema:"oscuro", descanso:90, plancha:45}, st.ajustes||{});
+st.abiertas = st.abiertas || {};
+st.acum = st.acum || 0;
 
 function cargar(){ try{ const t = localStorage.getItem(CLAVE); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
-function guardar(){ try{ localStorage.setItem(CLAVE, JSON.stringify(st)); }catch(e){} }
+
+/* ---------- sesiones abiertas: puede haber varias a medias (A el lunes, movilidad el martes) ---------- */
+function instantanea(){
+  return JSON.parse(JSON.stringify({
+    modo: st.modo, ini: st.ini, iniFecha: st.iniFecha || HOY(), acum: st.acum || 0,
+    reg: st.reg, cursor: st.cursor, rpe: st.rpe, core: st.core, mov: st.mov,
+    descanso: st.descanso, cuenta: st.cuenta
+  }));
+}
+function restaura(s){
+  st.modo = s.modo; st.fin = null; st.ini = Date.now(); st.iniFecha = s.iniFecha || HOY();
+  st.acum = s.acum || 0; st.reg = s.reg || {}; st.cursor = (s.cursor === undefined ? -1 : s.cursor);
+  st.rpe = s.rpe || null; st.cuenta = null;   // la cuenta de una plancha no se retoma donde estaba
+  st.descanso = s.descanso ? JSON.parse(JSON.stringify(s.descanso)) : {activo:false, fin:0, dur:0};
+  if (s.core) st.core = s.core;
+  if (s.mov){ st.mov = JSON.parse(JSON.stringify(s.mov)); st.mov.corriendo = false; st.mov.t0 = null; }
+}
+function sueltaActiva(){
+  st.modo = null; st.fin = null; st.reg = {}; st.cursor = -1; st.rpe = null;
+  st.acum = 0; st.iniFecha = null; st.cuenta = null; st.descanso = {activo:false, fin:0, dur:0};
+}
+function guardar(){
+  try{
+    if (st.modo && !st.fin) st.abiertas[st.modo] = instantanea();   // la de en medio queda en la lista
+    localStorage.setItem(CLAVE, JSON.stringify(st));
+  }catch(e){}
+}
+if (st.modo && !st.fin && !st.abiertas[st.modo]) st.abiertas[st.modo] = instantanea();
 
 /* ---------- sonido ---------- */
 let audio = null;
@@ -427,19 +466,69 @@ function pintaPortada(){
     b.onclick = () => empieza(k);
     t.appendChild(b);
   });
-  const enCurso = st.modo && !st.fin;
-  $("p-continuar").classList.toggle("oculto", !enCurso);
-  if (enCurso){
-    $("p-continuar").innerHTML = "Tienes una sesión de <b>" + st.modo + "</b> a medias. " ;
-    const b = document.createElement("button"); b.className="btn principal"; b.textContent="Continuar";
-    b.style.marginTop="8px"; b.onclick = ()=> abreModo(st.modo);
-    $("p-continuar").appendChild(b);
+  const ab = st.abiertas || {};
+  const claves = Object.keys(ab);
+  const c = $("p-abiertas");
+  c.classList.toggle("oculto", claves.length === 0);
+  c.innerHTML = "";
+  claves.forEach(k => {
+    const s = ab[k];
+    const p = progresoDe(k, s);
+    const min = Math.round(((s.acum || 0) + ((st.modo === k && !st.fin) ? Date.now() - st.ini : 0)) / 60000);
+    const card = document.createElement("div"); card.className = "abierta";
+    card.innerHTML = "<div class='ab-cab'><b>" + (k === "MOV" ? "Movilidad" : k) + "</b><span>" + p + "</span></div>" +
+      "<div class='ab-sub'>empezada el " + fechaCorta(s.iniFecha) + " · " + min + " min · sin terminar</div>";
+    const fila = document.createElement("div"); fila.className = "ab-botones";
+    const bc = document.createElement("button"); bc.className = "btn principal"; bc.textContent = "Continuar";
+    bc.onclick = () => continuarAbierta(k);
+    const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "Terminar";
+    bt.onclick = () => terminaAbierta(k);
+    fila.appendChild(bc); fila.appendChild(bt); card.appendChild(fila);
+    c.appendChild(card);
+  });
+}
+
+function progresoDe(modo, s){
+  if (modo === "MOV"){
+    const i = (s.mov && s.mov.i) || 0;
+    return i + " de " + D.rutinas.MOV.ej.length + " ejercicios";
   }
+  const reg = s.reg;
+  if (!reg) return "sin empezar";
+  let hechas = 0, total = 0;
+  Object.keys(reg).forEach(id => (reg[id].s || []).forEach(x => { total++; if (x.hecho) hechas++; }));
+  return hechas + " de " + total + " series";
+}
+function fechaCorta(iso){
+  if (!iso || iso.length < 10) return "—";
+  return iso.slice(8, 10) + "/" + iso.slice(5, 7);
+}
+function continuarAbierta(k){
+  if (!(st.modo === k && !st.fin)){
+    if (st.modo && !st.fin) guardar();              // deja la que estuviera abierta en la lista
+    restaura(st.abiertas[k]);
+  }
+  guardar(); abreModo(k);
+}
+function terminaAbierta(k){
+  if (!(st.modo === k && !st.fin)){
+    if (st.modo && !st.fin) guardar();
+    restaura(st.abiertas[k]);
+  }
+  termina();
 }
 
 /* ---------- empezar / abrir ---------- */
 function empieza(modo){
+  if (st.modo === modo && !st.fin){ abreModo(modo); return; }   // ya está abierta: sigue donde iba
+  if (st.abiertas && st.abiertas[modo]){                        // estaba a medias: se retoma
+    if (st.modo && !st.fin) guardar();
+    restaura(st.abiertas[modo]);
+    guardar(); abreModo(modo); return;
+  }
+  if (st.modo && !st.fin) guardar();                            // la otra se queda en la lista
   st.modo = modo; st.ini = Date.now(); st.fin = null; st.rpe = null;
+  st.acum = 0; st.iniFecha = HOY();
   st.reg = {}; st.cursor = -1; st.descanso = {activo:false,fin:0,dur:0};
   if (modo==="A"||modo==="B"){
     D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
@@ -790,16 +879,16 @@ function numero(txt){
 /* ---------- terminar ---------- */
 function termina(){
   st.fin = Date.now();
-  const dur = Math.round((st.fin - st.ini)/60000);
-  const reg = st.historial[0];
+  const dur = Math.round(((st.acum || 0) + (st.fin - st.ini)) / 60000);
   const fila = {id: Date.now(), fecha: HOY(), modo: st.modo, min: dur, rpe: st.rpe, vol: volumenSesion(),
                  reg: JSON.parse(JSON.stringify(st.reg)), texto: resumenTexto()};
   st.historial.unshift(fila);
   if (st.historial.length > 40) st.historial.pop();
+  if (st.abiertas) delete st.abiertas[st.modo];      // ya no queda a medias
   guardar();
-  $("f-titulo").textContent = "Sesión " + st.modo + " · " + dur + " min";
+  $("f-titulo").textContent = "Sesión " + fila.modo + " · " + dur + " min";
   $("f-detalle").textContent = "Copia el resumen y pégamelo en el chat.";
-  $("f-texto").textContent = resumenTexto();
+  $("f-texto").textContent = fila.texto;
   pintaRpe();
   pintaBarras();
   ver("p-fin");
@@ -807,32 +896,42 @@ function termina(){
 }
 
 function resumenTexto(){
+  const fin = st.fin || Date.now();
   return resumenDe(st.modo, st.reg, st.rpe,
-                   Math.round(((st.fin||Date.now()) - st.ini)/60000), HOY());
+                   Math.round(((st.acum || 0) + (fin - st.ini))/60000), HOY());
 }
 
+/* Solo lo que está marcado: una sesión a medias no puede salir con kilos que no se han movido. */
 function resumenDe(modo, registro, rpe, minutos, fecha){
   const L = [];
   L.push(modo + " · " + fecha + " · " + minutos + " min");
+  const vals = (reg, e) => reg.s.map(s => {
+    if (!s.hecho) return "-";
+    if (e.peso) return (s.kg !== null && s.kg !== undefined) ? String(s.kg).replace(".", ",") : "-";
+    const r = (s.reps !== null && s.reps !== undefined) ? s.reps : e.repsText;
+    return String(r).replace(/[^0-9]/g, "") || "-";
+  });
   if (modo==="A"||modo==="B"){
     D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
       const reg = registro[e.id]; if (!reg) return;
-      const vals = reg.s.map((s,i) => {
-        if (e.peso) return s.kg!==null ? String(s.kg).replace(".",",") : (e.kg!==null ? String(e.kg).replace(".",",") : "-");
-        return String(s.reps!==null ? s.reps : e.repsText).replace(/[^0-9]/g,"") || "-";
-      });
-      L.push(e.id + " " + vals.join(" "));
+      if (!reg.s.some(s => s.hecho)) return;
+      L.push(e.id + " " + vals(reg, e).join(" "));
     }));
   } else if (modo==="CORE"){
     D.rutinas.CORE.ej.forEach(e => {
       const reg = registro[e.id]; if (!reg) return;
-      const vals = reg.s.map(s => e.tipo==="tiempo"
-        ? (s.seg || e.seg)
-        : (e.peso ? (s.kg!==null ? s.kg : (e.kg!==null ? e.kg : "-")) : (s.reps!==null ? s.reps : e.repsText)));
-      L.push(e.id + " " + vals.join(" "));
+      if (!reg.s.some(s => s.hecho)) return;
+      const fila = reg.s.map(s => {
+        if (!s.hecho) return "-";
+        if (e.tipo==="tiempo") return (s.seg || e.seg);
+        if (e.peso) return (s.kg !== null && s.kg !== undefined) ? s.kg : "-";
+        return (s.reps !== null && s.reps !== undefined) ? s.reps : e.repsText;
+      });
+      L.push(e.id + " " + fila.join(" "));
     });
   } else {
-    L.push("movilidad completa · " + D.rutinas.MOV.ej.length + " ejercicios");
+    const hechos = (st.mov && st.mov.i) || 0;
+    L.push("movilidad · " + hechos + " de " + D.rutinas.MOV.ej.length + " ejercicios");
   }
   if (rpe) L.push("RPE " + rpe);
   return L.join("\n");
@@ -852,8 +951,7 @@ function pintaRpe(){
 function volumenSesion(){
   let total = 0;
   Object.keys(st.reg).forEach(id => {
-    const e = ejDe(id) || (D.rutinas.CORE.ej.find(x=>x.id===id)) || {kg:null};
-    st.reg[id].s.forEach(s => { total += (s.kg!==null && s.kg!==undefined) ? s.kg : (e.kg || 0); });
+    st.reg[id].s.forEach(s => { if (s.hecho && s.kg !== null && s.kg !== undefined) total += s.kg; });
   });
   return total;
 }
@@ -923,8 +1021,8 @@ $("salir-eliminar").onclick = ()=>{
 $("salir-atras").onclick = ()=>{ pideSalir(); };
 $("salir-borrar").onclick = ()=>{          /* no queda nada de esa sesión */
   $("velo-salir").classList.add("oculto");
-  st.modo = null; st.fin = null; st.reg = {}; st.cursor = -1;
-  st.descanso = {activo:false, fin:0, dur:0}; st.rpe = null;
+  if (st.modo) delete st.abiertas[st.modo];
+  sueltaActiva();
   guardar(); ver("p-portada"); pintaPortada();
 };
 $("m-play").onclick = ()=>{ st.mov.corriendo = !st.mov.corriendo; st.mov.t0 = Date.now(); guardar(); pintaMov(); };
@@ -941,7 +1039,7 @@ $("f-json").onclick = ()=>{
   const blob = new Blob([JSON.stringify({modo:st.modo, fecha:HOY(), reg:st.reg, rpe:st.rpe}, null, 1)], {type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sesion-" + HOY() + ".json"; a.click();
 };
-$("f-cerrar").onclick = ()=>{ st.modo=null; st.fin=null; guardar(); ver("p-portada"); pintaPortada(); };
+$("f-cerrar").onclick = ()=>{ sueltaActiva(); guardar(); ver("p-portada"); pintaPortada(); };
 
 /* ---------- historial ---------- */
 let guardada = null;
@@ -1060,7 +1158,7 @@ function pintaAjustes(){
   fila("Plancha", seg([{txt:"30″",val:30},{txt:"45″",val:45},{txt:"60″",val:60}], st.ajustes.plancha, v=>{
     st.ajustes.plancha=v; D.rutinas.CORE.ej.forEach(e=>{ if(e.tipo==="tiempo") e.seg=v; }); }));
   const b = document.createElement("button"); b.className="btn rojo"; b.textContent="Borrar la sesión en curso";
-  b.onclick = ()=>{ st.modo=null; st.fin=null; st.reg={}; st.cursor=-1; st.descanso={activo:false}; guardar(); ver("p-portada"); pintaPortada(); };
+  b.onclick = ()=>{ if (st.modo) delete st.abiertas[st.modo]; sueltaActiva(); guardar(); ver("p-portada"); pintaPortada(); };
   c.appendChild(b);
 }
 
@@ -1078,7 +1176,7 @@ document.documentElement.classList.toggle("claro", st.ajustes.tema==="claro");
 mezclaRegistro();
 pintaPortada();
 ver("p-portada");
-window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, D };
+window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, restaura, instantanea, sueltaActiva, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
