@@ -120,6 +120,11 @@
   .graf .lab{fill:#9aa4b2; font-size:9px;}
   .graf .linea{fill:none; stroke:var(--acento); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round;}
   .graf .punto{fill:var(--acento);}
+  .graf .punto.sel{fill:#fff; stroke:var(--acento); stroke-width:2.5;}
+  .graf .rejilla{stroke:#2b333e; stroke-width:1; stroke-dasharray:3 4;}
+  .graf .golpe{fill:transparent; cursor:pointer;}
+  .punto-info{font-size:12.5px; color:var(--texto); background:var(--panel2); border:1px solid var(--linea);
+    border-radius:10px; padding:8px 10px; text-align:center;}
   .graf .barra{fill:rgba(90,169,230,.55);}
   .cifras{display:flex; gap:8px; flex-wrap:wrap;}
   .cifra-caja{flex:1; min-width:98px; background:var(--panel); border:1px solid var(--linea); border-radius:14px; padding:10px 12px;}
@@ -198,7 +203,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1720</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1735</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -1208,24 +1213,40 @@ function abrirStats(e){
   if (e) abreStatsEj(e);
 }
 
-function graficaLinea(puntos){
-  const w = 340, h = 150, izq = 30;
+function graficaLinea(puntos, sel){
+  const w = 340, h = 168, izq = 36, der = 10, arr = 14, aba = 26;
   if (!puntos.length) return "";
   const ys = puntos.map(p => p.y);
   let min = Math.min(...ys), max = Math.max(...ys);
   if (min === max){ min = Math.max(0, min - 5); max = max + 5; }
+  const paso = pasoBonito(max - min);
+  min = Math.floor(min / paso) * paso;
+  const escalones = Math.max(1, Math.round((max - min) / paso));
+  max = min + escalones * paso;
   const n = puntos.length;
-  const x = i => n === 1 ? w / 2 : izq + i * (w - izq - 12) / (n - 1);
-  const y = v => h - 22 - (v - min) * (h - 34) / (max - min);
+  const x = i => n === 1 ? (izq + w - der) / 2 : izq + i * (w - izq - der) / (n - 1);
+  const y = v => (h - aba) - (v - min) * (h - aba - arr) / (max - min);
+  let rejilla = "";
+  for (let k = 0; k <= escalones; k++){
+    const v = min + k * paso, yy = y(v).toFixed(1);
+    rejilla += '<line class="rejilla" x1="' + izq + '" y1="' + yy + '" x2="' + (w - der) + '" y2="' + yy + '"/>' +
+               '<text class="lab" x="' + (izq - 5) + '" y="' + (Number(yy) + 3).toFixed(1) + '" text-anchor="end">' + fmtNum(v) + '</text>';
+  }
   const d = puntos.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.y).toFixed(1)).join(" ");
-  const pts = puntos.map((p, i) => '<circle class="punto" cx="' + x(i).toFixed(1) + '" cy="' + y(p.y).toFixed(1) + '" r="3"/>').join("");
-  const lab = '<text class="lab" x="2" y="' + (y(max) + 3).toFixed(1) + '">' + fmtNum(max) + '</text>' +
-              '<text class="lab" x="2" y="' + (y(min) + 3).toFixed(1) + '">' + fmtNum(min) + '</text>' +
-              '<line class="eje" x1="' + izq + '" y1="' + (h - 20) + '" x2="' + w + '" y2="' + (h - 20) + '"/>';
+  const pts = puntos.map((p, i) => '<circle class="punto' + (i === sel ? " sel" : "") + '" cx="' + x(i).toFixed(1) +
+    '" cy="' + y(p.y).toFixed(1) + '" r="' + (i === sel ? 5 : 3.5) + '"/>').join("");
+  const toques = puntos.map((p, i) => '<circle class="golpe" data-i="' + i + '" cx="' + x(i).toFixed(1) +
+    '" cy="' + y(p.y).toFixed(1) + '" r="13"/>').join("");
   const f1 = '<text class="lab" x="' + x(0).toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle">' + fechaCorta(puntos[0].f) + '</text>';
   const f2 = n > 1 ? '<text class="lab" x="' + x(n - 1).toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle">' + fechaCorta(puntos[n - 1].f) + '</text>' : "";
-  return '<svg class="graf" viewBox="0 0 ' + w + ' ' + h + '">' + lab +
-         '<path class="linea" d="' + d + '"/>' + pts + f1 + f2 + '</svg>';
+  return '<svg class="graf" viewBox="0 0 ' + w + ' ' + h + '">' + rejilla + '<path class="linea" d="' + d + '"/>' +
+         pts + toques + f1 + f2 + '</svg>';
+}
+function pasoBonito(rango){
+  const cands = [0.5, 1, 2.5, 5, 10, 20, 25, 50, 100, 250];
+  const obj = rango / 3;
+  for (let i = 0; i < cands.length; i++) if (cands[i] >= obj) return cands[i];
+  return 500;
 }
 function graficaBarras(puntos){
   const w = 340, h = 76, izq = 30;
@@ -1244,6 +1265,25 @@ function graficaBarras(puntos){
 function fmtNum(v){
   const n = Math.round(v * 10) / 10;
   return String(n).replace(".", ",");
+}
+let statsHist = [], statsSerie = [], statsSel = null;
+function textoPunto(i){
+  const x = statsHist[i], p = statsSerie[i];
+  if (!x || !p) return "";
+  const kg = x.kg != null ? x.kg + " kg" + (x.reps != null ? " × " + x.reps : "")
+                          : (x.reps != null ? x.reps + " reps" : "—");
+  return fechaCorta(p.f) + " · " + kg + (x.vol ? " · " + Math.round(x.vol) + " kg de volumen" : "");
+}
+function marcaPunto(i){
+  statsSel = i;
+  const cont = $("se-cuerpo");
+  cont.querySelectorAll("svg .punto").forEach((c, k) => {
+    const on = k === i;
+    if (on) c.classList.add("sel"); else c.classList.remove("sel");
+    c.setAttribute("r", on ? 5 : 3.5);
+  });
+  const t = $("se-punto");
+  if (t) t.textContent = textoPunto(i);
 }
 function abreStatsEj(e){
   const h = (D.historial && D.historial[e.nombre]) || [];
@@ -1264,6 +1304,7 @@ function abreStatsEj(e){
   const rm = (mejor && mejor.reps != null && mejor.kg != null && mejor.reps <= 12)
     ? Math.round(mejor.kg * (1 + mejor.reps / 30)) : null;
   const conVolumen = vols.some(v => v.y > 0);
+  statsHist = h; statsSerie = serie; statsSel = h.length - 1;
   const caja = (t, v) => "<div class='cifra-caja'><span>" + t + "</span><b>" + v + "</b></div>";
   const filas = h.slice(-6).reverse().map(x =>
     "<div class='mini-fila'><span>" + x.f + "</span><b>" +
@@ -1275,9 +1316,15 @@ function abreStatsEj(e){
       caja("Máximo", sinPeso ? (maxReps || "—") + " reps" : (mejor ? mejor.kg + " kg" : "—")) +
       caja("1RM est.", rm ? rm + " kg" : "—") +
     "</div>" +
-    "<div class='sub'>" + (sinPeso ? "Repes por sesión" : "Peso de la serie más alta") + "</div>" + graficaLinea(serie) +
+    "<div class='sub'>" + (sinPeso ? "Repes por sesión" : "Peso de la serie más alta") + "</div>" +
+    graficaLinea(serie, statsSel) +
+    "<div class='punto-info' id='se-punto'></div>" +
     (conVolumen ? "<div class='sub'>Volumen por sesión (repes × kg)</div>" + graficaBarras(vols) : "") +
     "<div class='sub'>Las últimas 6</div>" + filas;
+  c.querySelectorAll("svg .golpe").forEach(g => {
+    g.onclick = () => marcaPunto(Number(g.getAttribute("data-i")));
+  });
+  marcaPunto(statsSel);
 }
 
 /* ---------- historial ---------- */
