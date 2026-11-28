@@ -204,7 +204,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1745</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-2202</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -508,10 +508,25 @@ async function copia(t){
   }
 }
 
+/* ---------- pantalla encendida (solo movilidad y CORE, que se siguen sin tocar el móvil) ---------- */
+let wl = null;
+async function pidePantalla(){
+  try{
+    if (!("wakeLock" in navigator) || wl) return;
+    wl = await navigator.wakeLock.request("screen");
+    if (wl && wl.addEventListener) wl.addEventListener("release", () => { wl = null; });
+  }catch(e){ wl = null; }
+}
+function sueltaPantalla(){
+  try{ if (wl && wl.release) wl.release(); }catch(e){}
+  wl = null;
+}
+
 /* ---------- navegación ---------- */
 const PANTALLAS = ["p-portada","p-sesion","p-core","p-mov","p-fin","p-ajustes","p-historial","p-guardada","p-stats","p-stats-ej"];
 function ver(id){
   PANTALLAS.forEach(p=>$(p).classList.toggle("oculto", p!==id));
+  if (id === "p-mov" || id === "p-core") pidePantalla(); else sueltaPantalla();
   const f = document.getElementById("b-descanso");
   if (f) f.style.display = (id === "p-sesion") ? "" : "none";
 }
@@ -1461,7 +1476,13 @@ document.documentElement.classList.toggle("claro", st.ajustes.tema==="claro");
 mezclaRegistro();
 pintaPortada();
 ver("p-portada");
-window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, pintaStats, abreStatsEj, abrirStats, D };
+/* el navegador suelta el bloqueo al ocultar la pestaña: se vuelve a pedir al volver */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" &&
+      (!$("p-mov").classList.contains("oculto") || !$("p-core").classList.contains("oculto"))) pidePantalla();
+});
+
+window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, pintaStats, abreStatsEj, abrirStats, pidePantalla, sueltaPantalla, pantallaEncendida: () => !!wl, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
