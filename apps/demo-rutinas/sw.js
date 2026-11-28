@@ -1,5 +1,5 @@
 /* RutinasDemo · caché offline. Lo reescribe app_publica.py en cada publicación. */
-const CACHE = "demo-4cf7ae6afe";
+const CACHE = "demo-64536a58ad";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-96.png", "./icon-144.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
