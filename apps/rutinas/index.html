@@ -172,7 +172,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1656</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1704</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -194,6 +194,8 @@
     </div>
     <div style="text-align:right">
       <div class="reloj-sesion" id="s-reloj">0:00</div>
+      <button class="mini" id="s-copiar">copiar hoy</button>
+      <span class="mini">·</span>
       <button class="mini" id="s-salir">salir</button>
     </div>
   </div>
@@ -320,6 +322,7 @@
   <div class="teclado">
     <div class="cabecera"><div><div class="mini">Salir de la sesión</div><div style="font-size:19px;font-weight:800">Va guardada</div></div></div>
     <p class="mini" style="margin:0 0 12px; line-height:1.45">Lo que llevas queda apuntado. Si sales, en la portada te saldrá <b>Continuar</b> con todo lo metido, y puedes seguir luego.</p>
+    <button class="btn" id="salir-copiar" style="width:100%; margin-bottom:10px">Copiar lo hecho hoy</button>
     <div class="fila-botones" id="salir-opciones">
       <button class="btn principal" id="salir-continuar">Continuar</button>
       <button class="btn" id="salir-pausar">Pausar</button>
@@ -366,18 +369,20 @@ const D = {"sesiones": [{"id": "reg-2026-11-26-A", "fecha": "2026-11-26", "modo"
 const $ = (id) => document.getElementById(id);
 const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
 const CLAVE = "hermes-rutinas-v1";
-const HOY = () => new Date().toISOString().slice(0,10);
+const HOY = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
 
 /* ---------- estado ---------- */
 const st = cargar() || {
   ajustes: {sonido:true, vibra:true, tema:"oscuro", descanso:90, plancha:45},
-  modo:null, ini:0, fin:null, cursor:-1, reg:{}, abiertas:{}, acum:0, iniFecha:null,
+  modo:null, ini:0, fin:null, cursor:-1, reg:{}, abiertas:{}, acum:0, iniFecha:null, porDia:{}, t0:0,
   core:{vuelta:1}, mov:{i:0, resto:0, corriendo:false},
   descanso:{activo:false, fin:0, dur:0}, rpe:null, historial:[]
 };
 st.ajustes = Object.assign({sonido:true, vibra:true, tema:"oscuro", descanso:90, plancha:45}, st.ajustes||{});
 st.abiertas = st.abiertas || {};
 st.acum = st.acum || 0;
+st.porDia = st.porDia || {};
+st.t0 = 0;                       // el reloj por día solo corre con la sesión abierta y en pantalla
 
 function cargar(){ try{ const t = localStorage.getItem(CLAVE); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
 
@@ -385,24 +390,35 @@ function cargar(){ try{ const t = localStorage.getItem(CLAVE); return t ? JSON.p
 function instantanea(){
   return JSON.parse(JSON.stringify({
     modo: st.modo, ini: st.ini, iniFecha: st.iniFecha || HOY(), acum: st.acum || 0,
-    reg: st.reg, cursor: st.cursor, rpe: st.rpe, core: st.core, mov: st.mov,
+    porDia: st.porDia || {}, reg: st.reg, cursor: st.cursor, rpe: st.rpe, core: st.core, mov: st.mov,
     descanso: st.descanso, cuenta: st.cuenta
   }));
 }
 function restaura(s){
   st.modo = s.modo; st.fin = null; st.ini = Date.now(); st.iniFecha = s.iniFecha || HOY();
-  st.acum = s.acum || 0; st.reg = s.reg || {}; st.cursor = (s.cursor === undefined ? -1 : s.cursor);
+  st.acum = s.acum || 0; st.porDia = s.porDia || {};
+  st.reg = s.reg || {}; st.cursor = (s.cursor === undefined ? -1 : s.cursor);
   st.rpe = s.rpe || null; st.cuenta = null;   // la cuenta de una plancha no se retoma donde estaba
   st.descanso = s.descanso ? JSON.parse(JSON.stringify(s.descanso)) : {activo:false, fin:0, dur:0};
   if (s.core) st.core = s.core;
   if (s.mov){ st.mov = JSON.parse(JSON.stringify(s.mov)); st.mov.corriendo = false; st.mov.t0 = null; }
+  st.t0 = Date.now();
 }
 function sueltaActiva(){
   st.modo = null; st.fin = null; st.reg = {}; st.cursor = -1; st.rpe = null;
-  st.acum = 0; st.iniFecha = null; st.cuenta = null; st.descanso = {activo:false, fin:0, dur:0};
+  st.acum = 0; st.iniFecha = null; st.cuenta = null; st.porDia = {}; st.t0 = 0;
+  st.descanso = {activo:false, fin:0, dur:0};
+}
+/* minutos de cada día: se suma el rato entre acciones, con la fecha local de Madrid */
+function marcaReloj(){
+  if (!(st.modo && !st.fin)){ st.t0 = 0; return; }
+  const ahora = Date.now();
+  if (st.t0 > 0){ const d = HOY(); st.porDia[d] = (st.porDia[d] || 0) + Math.max(0, ahora - st.t0); }
+  st.t0 = ahora;
 }
 function guardar(){
   try{
+    marcaReloj();
     if (st.modo && !st.fin) st.abiertas[st.modo] = instantanea();   // la de en medio queda en la lista
     localStorage.setItem(CLAVE, JSON.stringify(st));
   }catch(e){}
@@ -432,6 +448,13 @@ function suena(veces=1, tono=880, dur=0.22){
 function avisa(txt, ms=2400){
   const a = $("aviso"); a.textContent = txt; a.classList.add("ver");
   clearTimeout(a._t); a._t = setTimeout(()=>a.classList.remove("ver"), ms);
+}
+async function copia(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    try{ const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
+         ta.select(); document.execCommand("copy"); ta.remove(); return true; }catch(_){ return false; }
+  }
 }
 
 /* ---------- navegación ---------- */
@@ -551,7 +574,7 @@ function empieza(modo){
   }
   if (st.modo && !st.fin) guardar();                            // la otra se queda en la lista
   st.modo = modo; st.ini = Date.now(); st.fin = null; st.rpe = null;
-  st.acum = 0; st.iniFecha = HOY();
+  st.acum = 0; st.iniFecha = HOY(); st.porDia = {}; st.t0 = Date.now();
   st.reg = {}; st.cursor = -1; st.descanso = {activo:false,fin:0,dur:0};
   if (modo==="A"||modo==="B"){
     D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
@@ -566,6 +589,7 @@ function empieza(modo){
   guardar(); abreModo(modo);
 }
 function abreModo(modo){
+  if (st.modo && !st.fin) st.t0 = Date.now();     // el reloj del día arranca al abrir la sesión
   if (modo==="A"||modo==="B"){ ver("p-sesion"); pintaSesion(); }
   else if (modo==="CORE"){ ver("p-core"); pintaCore(); }
   else { ver("p-mov"); pintaMov(); }
@@ -702,11 +726,11 @@ function rapido(e, i){
   const reg = st.reg[e.id]; if (!reg) return;
   const s = reg.s[i];
   const pos = posicion(e.id);
-  if (s.hecho) { s.hecho = false; }
+  if (s.hecho) { s.hecho = false; s.f = null; }
   else {
     if (e.peso && (s.kg === null || s.kg === undefined)) s.kg = pesoArranque(e, i);   // último peso real
     if (!e.peso && (s.reps === null || s.reps === undefined)) s.reps = parseInt(e.repsText, 10) || null;
-    s.hecho = true;
+    s.hecho = true; s.f = HOY();
     suena(1, 700, 0.08);
   }
   if (pos) st.cursor = {bi: pos.bi, ei: pos.ei, s: i};   // la activa sigue por la ronda de la superserie
@@ -761,7 +785,7 @@ function pintaCore(){
         const brap = document.createElement("button"); brap.className = "rap"; brap.textContent = "✓";
         brap.onclick = ()=>{ const r = st.reg[e.id];
           if (s.hecho) s.hecho = false;
-          else { if (e.peso && s.kg===null) s.kg = pesoArranque(e, i); if (!e.peso && s.reps===null) s.reps = parseInt(e.repsText,10)||null; s.hecho = true; suena(1,700,0.08); }
+          else { if (e.peso && s.kg===null) s.kg = pesoArranque(e, i); if (!e.peso && s.reps===null) s.reps = parseInt(e.repsText,10)||null; s.hecho = true; s.f = HOY(); suena(1,700,0.08); }
           guardar(); pintaCore(); };
         caja.appendChild(bval); caja.appendChild(brap);
         series.appendChild(caja);
@@ -786,7 +810,7 @@ function tickCuenta(){
   if (quedan <= 0){
     const e = D.rutinas.CORE.ej.find(x => x.id === c.id);
     const reg = st.reg[c.id];
-    if (reg && reg.s[c.serie]){ reg.s[c.serie].hecho = true; reg.s[c.serie].seg = c.dur; }
+    if (reg && reg.s[c.serie]){ reg.s[c.serie].hecho = true; reg.s[c.serie].seg = c.dur; reg.s[c.serie].f = HOY(); }
     st.cuenta = null; guardar(); suena(2, 880, 0.14); avisa("Hecho"); pintaCore();
     return;
   }
@@ -879,8 +903,8 @@ document.querySelectorAll(".tecla").forEach(b=>{
     if (acc==="mismo"){  // el mismo valor en las tres series
       const v = valorTeclado(); if (v===null) return;
       const e = teclado.ej, reg = (teclado.fila ? teclado.fila.reg : st.reg)[e.id];
-      if (teclado.core || !e.peso){ reg.s.forEach(s=>{ s.reps = v; s.hecho = true; }); }
-      else reg.s.forEach(s=>{ s.kg = v; s.hecho = true; });
+      if (teclado.core || !e.peso){ reg.s.forEach(s=>{ s.reps = v; s.hecho = true; s.f = HOY(); }); }
+      else reg.s.forEach(s=>{ s.kg = v; s.hecho = true; s.f = HOY(); });
       /* el cursor se queda en la 1.ª serie: la activa pasa a la 1.ª del siguiente de la superserie */
       if (!teclado.fila && !teclado.core){ const p = posicion(e.id); if (p) st.cursor = {bi: p.bi, ei: p.ei, s: 0}; }
       guardar(); $("velo").classList.add("oculto");
@@ -892,7 +916,7 @@ document.querySelectorAll(".tecla").forEach(b=>{
       const destino = teclado.fila ? teclado.fila.reg : st.reg;
       const e = teclado.ej, s = destino[e.id].s[teclado.serie];
       if (e.peso) s.kg = v; else s.reps = v;
-      s.hecho = true;
+      s.hecho = true; s.f = HOY();
       if (!teclado.fila && !teclado.core){ const p = posicion(e.id); if (p) st.cursor = {bi: p.bi, ei: p.ei, s: teclado.serie}; }
       guardar(); $("velo").classList.add("oculto");
       if (teclado.fila) return refrasea();
@@ -908,13 +932,18 @@ function numero(txt){
 
 /* ---------- terminar ---------- */
 function termina(){
+  marcaReloj();                                   // cierra el último tramo del reloj
   st.fin = Date.now();
-  const dur = Math.round(((st.acum || 0) + (st.fin - st.ini)) / 60000);
+  const ms = Object.keys(st.porDia || {}).reduce((a, f) => a + (st.porDia[f] || 0), 0);
+  const dur = ms ? Math.round(ms / 60000)
+                 : Math.round(((st.acum || 0) + (st.fin - st.ini)) / 60000);
   const fila = {id: Date.now(), fecha: HOY(), modo: st.modo, min: dur, rpe: st.rpe, vol: volumenSesion(),
-                 reg: JSON.parse(JSON.stringify(st.reg)), texto: resumenTexto()};
+                porDia: JSON.parse(JSON.stringify(st.porDia || {})),
+                reg: JSON.parse(JSON.stringify(st.reg)), texto: resumenTexto()};
   st.historial.unshift(fila);
   if (st.historial.length > 40) st.historial.pop();
   if (st.abiertas) delete st.abiertas[st.modo];      // ya no queda a medias
+  st.t0 = 0;
   guardar();
   $("f-titulo").textContent = "Sesión " + fila.modo + " · " + dur + " min";
   $("f-detalle").textContent = "Copia el resumen y pégamelo en el chat.";
@@ -926,43 +955,71 @@ function termina(){
 }
 
 function resumenTexto(){
-  const fin = st.fin || Date.now();
-  return resumenDe(st.modo, st.reg, st.rpe,
-                   Math.round(((st.acum || 0) + (fin - st.ini))/60000), HOY());
+  return resumenDe(st.modo, st.reg, st.rpe, HOY(), st.porDia);
 }
 
-/* Solo lo que está marcado: una sesión a medias no puede salir con kilos que no se han movido. */
-function resumenDe(modo, registro, rpe, minutos, fecha){
+/* Lo marcado hoy, para mandar el parte del día sin cerrar la sesión */
+function parteDeHoy(){
+  const hoy = HOY();
+  const reg = {};
+  Object.keys(st.reg || {}).forEach(id => {
+    const ss = st.reg[id].s || [];
+    if (!ss.some(x => x.hecho && (x.f || hoy) === hoy)) return;
+    reg[id] = {s: ss.map(x => Object.assign({}, x, {hecho: !!x.hecho && (x.f || hoy) === hoy}))};
+  });
+  if (!Object.keys(reg).length) return "";
+  return resumenDe(st.modo, reg, null, hoy, st.porDia);
+}
+
+async function copiaParteHoy(){
+  const t = parteDeHoy();
+  if (!t){ avisa("Hoy no hay nada marcado"); return false; }
+  if (await copia(t)){ avisa("Copiado lo de hoy"); return true; }
+  avisa("No se ha podido copiar"); return false;
+}
+
+/* Los días que tienen algo marcado (una sesión partida en dos días son dos partes) */
+function fechasDe(registro, porDefecto){
+  const set = [];
+  Object.keys(registro || {}).forEach(id => (registro[id].s || []).forEach(s => {
+    if (!s.hecho) return;
+    const f = s.f || porDefecto;
+    if (set.indexOf(f) < 0) set.push(f);
+  }));
+  set.sort();
+  return set.length ? set : [porDefecto];
+}
+
+function resumenDe(modo, registro, rpe, fechaDef, porDia){
   const L = [];
-  L.push(modo + " · " + fecha + " · " + minutos + " min");
-  const vals = (reg, e) => reg.s.map(s => {
-    if (!s.hecho) return "-";
+  const minDe = (f) => Math.max(0, Math.round(((porDia && porDia[f]) || 0) / 60000));
+  if (modo === "MOV"){
+    const hechos = (st.mov && st.mov.i) || 0;
+    L.push("MOV · " + fechaDef + " · " + minDe(fechaDef) + " min");
+    L.push("movilidad · " + hechos + " de " + D.rutinas.MOV.ej.length + " ejercicios");
+    if (rpe) L.push("RPE " + rpe);
+    return L.join("\n");
+  }
+  const val = (e, s) => {
+    if (e.tipo === "tiempo") return (s.seg || e.seg);
     if (e.peso) return (s.kg !== null && s.kg !== undefined) ? String(s.kg).replace(".", ",") : "-";
     const r = (s.reps !== null && s.reps !== undefined) ? s.reps : e.repsText;
     return String(r).replace(/[^0-9]/g, "") || "-";
-  });
-  if (modo==="A"||modo==="B"){
-    D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
+  };
+  const ejercicios = (modo === "A" || modo === "B")
+    ? D.rutinas[modo].bloques.reduce((a, b) => a.concat(b.ej), [])
+    : D.rutinas.CORE.ej;
+  fechasDe(registro, fechaDef).forEach(f => {
+    const filas = [];
+    ejercicios.forEach(e => {
       const reg = registro[e.id]; if (!reg) return;
-      if (!reg.s.some(s => s.hecho)) return;
-      L.push(e.id + " " + vals(reg, e).join(" "));
-    }));
-  } else if (modo==="CORE"){
-    D.rutinas.CORE.ej.forEach(e => {
-      const reg = registro[e.id]; if (!reg) return;
-      if (!reg.s.some(s => s.hecho)) return;
-      const fila = reg.s.map(s => {
-        if (!s.hecho) return "-";
-        if (e.tipo==="tiempo") return (s.seg || e.seg);
-        if (e.peso) return (s.kg !== null && s.kg !== undefined) ? s.kg : "-";
-        return (s.reps !== null && s.reps !== undefined) ? s.reps : e.repsText;
-      });
-      L.push(e.id + " " + fila.join(" "));
+      const delDia = (s) => s.hecho && (s.f || fechaDef) === f;
+      if (!reg.s.some(delDia)) return;
+      filas.push(e.id + " " + reg.s.map(s => delDia(s) ? val(e, s) : "-").join(" "));
     });
-  } else {
-    const hechos = (st.mov && st.mov.i) || 0;
-    L.push("movilidad · " + hechos + " de " + D.rutinas.MOV.ej.length + " ejercicios");
-  }
+    L.push(modo + " · " + f + " · " + minDe(f) + " min");
+    filas.forEach(x => L.push(x));
+  });
   if (rpe) L.push("RPE " + rpe);
   return L.join("\n");
 }
@@ -1038,8 +1095,13 @@ $("salir-continuar").onclick = ()=>{ $("velo-salir").classList.add("oculto"); };
 $("salir-pausar").onclick = ()=>{          /* sale y se puede retomar */
   $("velo-salir").classList.add("oculto");
   if (st.mov) st.mov.corriendo = false;
-  guardar(); ver("p-portada"); pintaPortada();
+  guardar(); st.t0 = 0;
+  ver("p-portada"); pintaPortada();
 };
+$("salir-copiar").onclick = async ()=>{    /* el parte de hoy, sin cerrar la sesión */
+  if (await copiaParteHoy()) $("velo-salir").classList.add("oculto");
+};
+$("s-copiar").onclick = ()=>{ copiaParteHoy(); };
 $("salir-terminar").onclick = ()=>{        /* cierra la sesión y da el resumen */
   $("velo-salir").classList.add("oculto");
   termina();
@@ -1060,11 +1122,7 @@ $("m-atras").onclick = ()=> movIr(st.mov.i-1);
 $("m-adelante").onclick = ()=> movIr(st.mov.i+1);
 $("d-mas").onclick = ()=>{ if (st.descanso.activo){ st.descanso.fin += 30000; guardar(); refrescaDescanso(); } };
 $("d-quitar").onclick = ()=>{ st.descanso.activo = false; guardar(); refrescaDescanso(); };
-$("f-copiar").onclick = async ()=>{
-  const t = $("f-texto").textContent;
-  try{ await navigator.clipboard.writeText(t); avisa("Copiado"); }
-  catch(e){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); avisa("Copiado"); }
-};
+$("f-copiar").onclick = async ()=>{ if (await copia($("f-texto").textContent)) avisa("Copiado"); };
 $("f-cerrar").onclick = ()=>{ sueltaActiva(); guardar(); ver("p-portada"); pintaPortada(); };
 
 /* ---------- historial ---------- */
@@ -1146,18 +1204,16 @@ function pintaGuardada(){
 }
 
 function refrasea(){
-  guardada.texto = resumenDe(guardada.modo, guardada.reg, guardada.rpe, guardada.min, guardada.fecha);
+  guardada.texto = resumenDe(guardada.modo, guardada.reg, guardada.rpe, guardada.fecha,
+                             guardada.porDia && Object.keys(guardada.porDia).length
+                               ? guardada.porDia : {[guardada.fecha]: (guardada.min || 0) * 60000});
   guardar(); pintaGuardada();
 }
 
 $("btn-historial").onclick = () => { pintaHistorial(); ver("p-historial"); };
 $("h-cerrar").onclick = () => { ver("p-portada"); pintaPortada(); };
 $("g-cerrar").onclick = () => { pintaHistorial(); ver("p-historial"); };
-$("g-copiar").onclick = async () => {
-  const t = $("g-texto").textContent;
-  try{ await navigator.clipboard.writeText(t); avisa("Copiado"); }
-  catch(e){ const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); avisa("Copiado"); }
-};
+$("g-copiar").onclick = async () => { if (await copia($("g-texto").textContent)) avisa("Copiado"); };
 $("g-borrar").onclick = () => $("g-confirma").classList.remove("oculto");
 $("g-no").onclick = () => $("g-confirma").classList.add("oculto");
 $("g-si").onclick = () => {
@@ -1202,7 +1258,7 @@ document.documentElement.classList.toggle("claro", st.ajustes.tema==="claro");
 mezclaRegistro();
 pintaPortada();
 ver("p-portada");
-window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, restaura, instantanea, sueltaActiva, D };
+window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
