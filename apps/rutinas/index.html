@@ -68,6 +68,7 @@
   .serie.ok{background:rgba(62,207,142,.18); border-color:var(--acento); color:var(--texto);}
   .serie.ok .val b{color:var(--acento);}
   .serie.ok .rap{color:#06281a; background:var(--acento); border-left-color:transparent;}
+  .serie.sig{box-shadow:0 0 0 2px var(--acento) inset;}
   .fab-descanso{position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:15;
     background:var(--acento); color:#06281a; border-radius:999px; padding:12px 18px; font-weight:800; font-size:14px;
     box-shadow:0 10px 26px rgba(62,207,142,.28);}
@@ -142,7 +143,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2711-2349</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-0811</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -339,7 +340,7 @@ const HOY = () => new Date().toISOString().slice(0,10);
 /* ---------- estado ---------- */
 const st = cargar() || {
   ajustes: {sonido:true, vibra:true, tema:"oscuro", descanso:90, plancha:45},
-  modo:null, ini:0, fin:null, orden:[], idx:0, reg:{},
+  modo:null, ini:0, fin:null, cursor:-1, reg:{},
   core:{vuelta:1}, mov:{i:0, resto:0, corriendo:false},
   descanso:{activo:false, fin:0, dur:0}, rpe:null, historial:[]
 };
@@ -422,11 +423,9 @@ function pintaPortada(){
 /* ---------- empezar / abrir ---------- */
 function empieza(modo){
   st.modo = modo; st.ini = Date.now(); st.fin = null; st.rpe = null;
-  st.reg = {}; st.idx = 0; st.descanso = {activo:false,fin:0,dur:0};
+  st.reg = {}; st.cursor = -1; st.descanso = {activo:false,fin:0,dur:0};
   if (modo==="A"||modo==="B"){
-    st.orden = [];
     D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
-      st.orden.push(e.id);
       st.reg[e.id] = {s: Array.from({length: e.series}, ()=>({kg:null, reps:null, hecho:false}))};
     }));
   }
@@ -475,9 +474,52 @@ function bloqueDe(id){
     for (const b of D.rutinas[k].bloques) if (b.ej.some(e=>e.id===id)) return b; }
   return null;
 }
+
+/* El cursor va por rondas de superserie, no por ejercicio: 1A1 → 1B1 → 1C1 → 1A2… y, al acabar
+   el bloque, a la primera pendiente del siguiente. `st.cursor` es la última casilla tocada. */
+function posicion(id){
+  const r = D.rutinas[st.modo];
+  if (!r || !r.bloques) return null;
+  for (let bi = 0; bi < r.bloques.length; bi++){
+    const ei = r.bloques[bi].ej.findIndex(e => e.id === id);
+    if (ei >= 0) return {bi: bi, ei: ei};
+  }
+  return null;
+}
+function pendiente(e, s){
+  const reg = st.reg[e.id];
+  return !reg || !reg.s[s] || !reg.s[s].hecho;
+}
+/* Dentro de un bloque, la primera pendiente en orden de rondas: 1A1, 1B1, 1C1, 1A2… */
+function buscaEnBloque(b){
+  const n = b.ej.length;
+  const vueltas = b.ej.reduce((m, e) => Math.max(m, e.series), 0);
+  for (let s = 0; s < vueltas; s++)
+    for (let j = 0; j < n; j++){
+      const e = b.ej[j];
+      if (s < e.series && pendiente(e, s)) return {bi: -1, ei: j, id: e.id, s: s};
+    }
+  return null;
+}
+function celdaActiva(){
+  const r = D.rutinas[st.modo];
+  if (!r || !r.bloques) return null;
+  const cur = (st.cursor && Number.isInteger(st.cursor.bi)) ? st.cursor.bi : -1;
+  if (cur >= 0 && r.bloques[cur]){
+    const x = buscaEnBloque(r.bloques[cur]);
+    if (x){ x.bi = cur; return x; }
+  }
+  for (let bi = 0; bi < r.bloques.length; bi++){
+    if (bi === cur) continue;
+    const x = buscaEnBloque(r.bloques[bi]);
+    if (x){ x.bi = bi; return x; }
+  }
+  return null;
+}
 function pintaSesion(){
   const r = D.rutinas[st.modo];
   $("s-nombre").textContent = st.modo + " · " + r.corto;
+  const act = celdaActiva();
   let hechas = 0, total = 0;
   Object.values(st.reg).forEach(x => x.s.forEach(s => { total++; if (s.hecho) hechas++; }));
   $("s-detalle").textContent = hechas + " de " + total + " series";
@@ -493,7 +535,7 @@ function pintaSesion(){
     b.ej.forEach(e => {
       const reg = st.reg[e.id]; if (!reg) return;
       const art = document.createElement("div");
-      art.className = "ej" + (st.orden[st.idx]===e.id ? " activo" : "") + (reg.s.every(s=>s.hecho) ? " hecho" : "");
+      art.className = "ej" + (act && act.id===e.id ? " activo" : "") + (reg.s.every(s=>s.hecho) ? " hecho" : "");
       const fila = document.createElement("div"); fila.className = "ej-fila";
       fila.innerHTML = "<span class='ej-nombre'>" + e.nombre + "</span><span class='cod'>" + e.id + "</span>";
       art.appendChild(fila);
@@ -502,7 +544,7 @@ function pintaSesion(){
       const series = document.createElement("div"); series.className = "series";
       reg.s.forEach((s, i) => {
         const caja = document.createElement("div");
-        caja.className = "serie" + (s.hecho ? " ok" : "");
+        caja.className = "serie" + (s.hecho ? " ok" : "") + (act && act.id===e.id && act.s===i ? " sig" : "");
         const valor = valorSerie(e, s, i);
         const bval = document.createElement("button"); bval.className = "val";
         bval.innerHTML = "<span>serie " + (i+1) + "</span><b>" + valor + "</b>";
@@ -522,6 +564,7 @@ function pintaSesion(){
 function rapido(e, i){
   const reg = st.reg[e.id]; if (!reg) return;
   const s = reg.s[i];
+  const pos = posicion(e.id);
   if (s.hecho) { s.hecho = false; }
   else {
     if (e.peso && (s.kg === null || s.kg === undefined)) s.kg = pesoArranque(e, i);   // último peso real
@@ -529,7 +572,7 @@ function rapido(e, i){
     s.hecho = true;
     suena(1, 700, 0.08);
   }
-  if (reg.s.every(x => x.hecho) && st.orden[st.idx] === e.id) st.idx = Math.min(st.orden.length - 1, st.idx + 1);
+  if (pos) st.cursor = {bi: pos.bi, ei: pos.ei, s: i};   // la activa sigue por la ronda de la superserie
   guardar(); pintaSesion();
 }
 
@@ -698,6 +741,8 @@ document.querySelectorAll(".tecla").forEach(b=>{
       const e = teclado.ej, reg = (teclado.fila ? teclado.fila.reg : st.reg)[e.id];
       if (teclado.core || !e.peso){ reg.s.forEach(s=>{ s.reps = v; s.hecho = true; }); }
       else reg.s.forEach(s=>{ s.kg = v; s.hecho = true; });
+      /* el cursor se queda en la 1.ª serie: la activa pasa a la 1.ª del siguiente de la superserie */
+      if (!teclado.fila && !teclado.core){ const p = posicion(e.id); if (p) st.cursor = {bi: p.bi, ei: p.ei, s: 0}; }
       guardar(); $("velo").classList.add("oculto");
       if (teclado.fila) return refrasea();
       teclado.core ? pintaCore() : pintaSesion();
@@ -708,6 +753,7 @@ document.querySelectorAll(".tecla").forEach(b=>{
       const e = teclado.ej, s = destino[e.id].s[teclado.serie];
       if (e.peso) s.kg = v; else s.reps = v;
       s.hecho = true;
+      if (!teclado.fila && !teclado.core){ const p = posicion(e.id); if (p) st.cursor = {bi: p.bi, ei: p.ei, s: teclado.serie}; }
       guardar(); $("velo").classList.add("oculto");
       if (teclado.fila) return refrasea();
       if (teclado.core) pintaCore(); else { pintaSesion(); }
@@ -856,7 +902,7 @@ $("salir-eliminar").onclick = ()=>{
 $("salir-atras").onclick = ()=>{ pideSalir(); };
 $("salir-borrar").onclick = ()=>{          /* no queda nada de esa sesión */
   $("velo-salir").classList.add("oculto");
-  st.modo = null; st.fin = null; st.reg = {}; st.orden = []; st.idx = 0;
+  st.modo = null; st.fin = null; st.reg = {}; st.cursor = -1;
   st.descanso = {activo:false, fin:0, dur:0}; st.rpe = null;
   guardar(); ver("p-portada"); pintaPortada();
 };
@@ -993,7 +1039,7 @@ function pintaAjustes(){
   fila("Plancha", seg([{txt:"30″",val:30},{txt:"45″",val:45},{txt:"60″",val:60}], st.ajustes.plancha, v=>{
     st.ajustes.plancha=v; D.rutinas.CORE.ej.forEach(e=>{ if(e.tipo==="tiempo") e.seg=v; }); }));
   const b = document.createElement("button"); b.className="btn rojo"; b.textContent="Borrar la sesión en curso";
-  b.onclick = ()=>{ st.modo=null; st.fin=null; st.reg={}; st.orden=[]; st.descanso={activo:false}; guardar(); ver("p-portada"); pintaPortada(); };
+  b.onclick = ()=>{ st.modo=null; st.fin=null; st.reg={}; st.cursor=-1; st.descanso={activo:false}; guardar(); ver("p-portada"); pintaPortada(); };
   c.appendChild(b);
 }
 
