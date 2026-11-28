@@ -16,9 +16,11 @@
   :root{
     --fondo:#0e1014; --panel:#171b21; --panel2:#1e242c; --linea:#2a3038; --texto:#f2f5f8; --suave:#9aa4b2;
     --acento:#3ecf8e; --azul:#5aa9e6; --aviso:#ffcc66; --rojo:#ff6b6b;
+    --reps-bg:#454f5d; --reps-borde:#8a94a3; --reps-texto:#eef2f8;
   }
   html.claro{
     --fondo:#f4f6f8; --panel:#ffffff; --panel2:#eef2f6; --linea:#d7dee6; --texto:#12181f; --suave:#5b6672;
+    --reps-bg:#dbe2ec; --reps-borde:#96a3b4; --reps-texto:#1d2634;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   body{margin:0; background:var(--fondo); color:var(--texto);
@@ -69,12 +71,13 @@
   .serie.ok .val b{color:var(--acento);}
   .serie.ok .rap{color:#06281a; background:var(--acento); border-left-color:transparent;}
   .serie.sig{box-shadow:0 0 0 2px var(--acento) inset;}
-  /* las que van por repes y no por kilos: caja gris y «reps» arriba */
-  .serie.reps{background:rgba(150,158,172,.18); border-color:#545a66;}
-  .serie.reps .val span{color:#a8b0be;}
-  .serie.reps .val b{color:#dfe4ec;}
-  .serie.reps.ok{background:rgba(150,158,172,.26); border-color:var(--acento);}
-  .serie.reps.ok .val b{color:var(--acento);}
+  /* las que van por repes y no por kilos: caja gris clara y «reps» arriba */
+  .serie.reps{background:var(--reps-bg); border-color:var(--reps-borde);}
+  .serie.reps .val span{color:var(--reps-texto); opacity:.8;}
+  .serie.reps .val b{color:var(--reps-texto);}
+  .serie.reps .rap{color:var(--reps-texto); border-left-color:var(--reps-borde);}
+  .serie.reps.ok{border-color:var(--acento); box-shadow:inset 0 0 0 1px var(--acento);}
+  .serie.reps.ok .val b{color:var(--reps-texto);}
   .serie.reps.ok .rap{color:#06281a; background:var(--acento); border-left-color:transparent;}
   .fab-descanso{position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:15;
     background:var(--acento); color:#06281a; border-radius:999px; padding:12px 18px; font-weight:800; font-size:14px;
@@ -150,7 +153,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2811-1359</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2811-1402</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -555,7 +558,7 @@ function pintaSesion(){
         caja.className = "serie" + (s.hecho ? " ok" : "") + (e.porRepes ? " reps" : "") + (act && act.id===e.id && act.s===i ? " sig" : "");
         const valor = valorSerie(e, s, i);
         const bval = document.createElement("button"); bval.className = "val";
-        bval.innerHTML = "<span>" + (e.porRepes ? "reps" : "serie " + (i+1)) + "</span><b>" + valor + "</b>";
+        bval.innerHTML = "<span>" + (e.porRepes ? "reps" : "kgs") + "</span><b>" + valor + "</b>";
         bval.onclick = () => abreTeclado(e, i);
         const brap = document.createElement("button"); brap.className = "rap"; brap.textContent = "✓";
         brap.onclick = () => rapido(e, i);
@@ -627,7 +630,7 @@ function pintaCore(){
         const caja = document.createElement("div");
         caja.className = "serie" + (s.hecho?" ok":"") + (e.porRepes ? " reps" : "");
         const bval = document.createElement("button"); bval.className = "val";
-        bval.innerHTML = "<span>" + (e.porRepes ? "reps" : "vuelta " + (i+1)) + "</span><b>" + valorSerie(e, s, i) + "</b>";
+        bval.innerHTML = "<span>" + (e.porRepes ? "reps" : "kgs") + "</span><b>" + valorSerie(e, s, i) + "</b>";
         bval.onclick = ()=> abreTeclado(e, i, true);
         const brap = document.createElement("button"); brap.className = "rap"; brap.textContent = "✓";
         brap.onclick = ()=>{ const r = st.reg[e.id];
