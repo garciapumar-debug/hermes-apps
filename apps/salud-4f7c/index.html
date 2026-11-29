@@ -85,7 +85,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v3011-0001</div>
+<div id="marca" hidden>v3011-0008</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -343,8 +343,19 @@ function grafLinea(caja, pts, opts) {
   const X = (i) => ml + (pts.length === 1 ? (W - ml - mr) / 2 : i * (W - ml - mr) / (pts.length - 1));
   const Y = (v) => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
   let s = '<svg class="marco" viewBox="0 0 ' + W + " " + H + '">';
-  s += '<text class="norte" x="0" y="' + (Y(hi) + 3) + '">' + n1(hi) + "</text>";
-  s += '<text class="norte" x="0" y="' + (Y(lo) + 3) + '">' + n1(lo) + "</text>";
+  /* eje Y con rayitas horizontales, igual que en las de barras (pedido suyo, 30/11/2026) */
+  const nPas = opts.pasos || (H >= 100 ? 4 : 3);
+  let pasoY = opts.paso || pasoBonito(hi - lo, nPas);
+  /* no más de 4-5 rayitas: con 30 puntos en 74 px se montaban (30/11/2026) */
+  const topeY = opts.maxTicks || (H >= 100 ? 5 : 4);
+  while ((hi - lo) / pasoY > topeY) pasoY *= 2;
+  const decY = pasoY < 1 ? 1 : 0;
+  const fmtY = opts.formatoEje || ((v) => (decY ? n1(v) : n0(v)));
+  for (let k = Math.ceil((lo - 1e-9) / pasoY); k * pasoY <= hi + 1e-9; k++) {
+    const v = k * pasoY, y = Y(v).toFixed(1);
+    s += '<line class="rejilla" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y + '" y2="' + y + '"/>';
+    s += '<text class="norte" text-anchor="end" x="' + (ml - 5) + '" y="' + (+y + 3).toFixed(1) + '">' + fmtY(v) + "</text>";
+  }
   if (opts.ref != null)
     s += '<line class="ref" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(opts.ref) + '" y2="' + Y(opts.ref) + '"/>';
   if (opts.media != null)
@@ -557,7 +568,7 @@ let pesoPts = [], pesoSel = null;
 function pintaPeso() {
   pesoPts = (D.peso || []).filter((p) => p.kg != null);
   grafLinea($("#peso-graf"), pesoPts.map((p) => ({ y: p.kg, lab: fecha(p.f) })),
-    { color: "var(--verde)", alto: 150, ref: D.perfil.obj_peso, click: selPeso });
+    { color: "var(--verde)", alto: 150, ref: D.perfil.obj_peso, click: selPeso, paso: 2 });
   $("#peso-det").classList.remove("on");
   if (pesoSel != null) { const k = pesoSel; pesoSel = null; selPeso(k); }
   pintaComposicion();
@@ -942,17 +953,17 @@ window.selSueno = selSueno;
 let vitDias = [], vitMed = {}, vitSel = null;
 function pintaVitales() {
   vitDias = (D.dias || []).slice(-30);
-  const pinta = (sel, campo, color) => {
+  const pinta = (sel, campo, color, paso) => {
     const v = vitDias.map((x) => x[campo]).filter((x) => x != null);
     const med = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
     vitMed[campo] = med;
     grafLinea($(sel), vitDias.map((x) => ({ y: x[campo], lab: fecha(x.f) })),
-      { alto: 74, color: color, media: med, sinEtiquetas: true, click: selVital });
+      { alto: 74, color: color, media: med, sinEtiquetas: true, click: selVital, paso: paso });
     return med;
   };
-  const mh = pinta("#vit-hrv", "hrv", "var(--azul)");
-  const mf = pinta("#vit-fcr", "fcr", "var(--txt)");
-  const mr = pinta("#vit-resp", "resp", "var(--morado)");
+  const mh = pinta("#vit-hrv", "hrv", "var(--azul)", 2);
+  const mf = pinta("#vit-fcr", "fcr", "var(--txt)", 2);
+  const mr = pinta("#vit-resp", "resp", "var(--morado)", 0.5);
   const d = hoyD();
   const pie = (sel, hoy, med) => {
     const cont = $(sel);
@@ -999,18 +1010,18 @@ window.selVital = selVital;
 let compPts = [], compSel = null;
 function pintaComposicion() {
   compPts = (D.peso || []).filter((p) => p.kg != null);
-  const serie = (sel, campo, col, tit, unidad) => {
+  const serie = (sel, campo, col, tit, unidad, paso) => {
     const con = compPts.filter((p) => p[campo] != null);
     if (!con.length) { $(sel).innerHTML = '<div class="dos"><span>sin dato</span></div>'; $("#" + sel.slice(1) + "-t").textContent = tit; return; }
     const ult = con[con.length - 1][campo];
     grafLinea($(sel), compPts.map((p) => ({ y: p[campo], lab: fecha(p.f) })),
-      { alto: 70, color: col, click: selComp });
+      { alto: 70, color: col, click: selComp, paso: paso });
     $("#" + sel.slice(1) + "-t").innerHTML = tit + " · <b>" + n1(ult) + " " + unidad + "</b>";
   };
-  serie("#comp-grasa", "grasa_kg", "var(--ambar)", "Grasa", "kg");
-  serie("#comp-musc", "musculo_kg", "var(--azul)", "Músculo", "kg");
-  serie("#comp-agua", "agua_kg", "var(--verde)", "Agua", "kg");
-  serie("#comp-visc", "visceral", "var(--rojo)", "Visceral", "grado");
+  serie("#comp-grasa", "grasa_kg", "var(--ambar)", "Grasa", "kg", 0.5);
+  serie("#comp-musc", "musculo_kg", "var(--azul)", "Músculo", "kg", 0.5);
+  serie("#comp-agua", "agua_kg", "var(--verde)", "Agua", "kg", 0.5);
+  serie("#comp-visc", "visceral", "var(--rojo)", "Visceral", "grado", 1);
   $("#comp-det").classList.remove("on");
   if (compSel != null) { const k = compSel; compSel = null; if (k < compPts.length) selComp(k); }
 }
