@@ -252,7 +252,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2911-1458</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2911-1817</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -1186,7 +1186,8 @@ document.querySelectorAll(".tecla").forEach(b=>{
       const destino = teclado.fila ? teclado.fila.reg : st.reg;
       const e = teclado.ej, s = destino[e.id].s[teclado.serie];
       if (e.peso) s.kg = v; else s.reps = v;
-      s.hecho = true; s.f = HOY();
+      /* Escribir el peso NO marca la serie (pedido suyo, 29/11/2026): se queda pendiente con el número
+         puesto y solo se pone en verde al tocar el ✓. Si ya estaba hecha, sigue hecha: solo cambia la cifra. */
       if (!teclado.fila && !teclado.core){ const p = posicion(e.id); if (p) st.cursor = {bi: p.bi, ei: p.ei, s: teclado.serie}; }
       guardar(); $("velo").classList.add("oculto");
       if (teclado.fila) return refrasea();
