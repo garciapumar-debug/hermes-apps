@@ -115,7 +115,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
 <div class="tirar" id="tirar">suelta para actualizar</div>
 <header>
   <h1><i id="punto"></i>Finanzas</h1>
-  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v3011-0036</span></div>
+  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v3011-0042</span></div>
 </header>
 <div id="estado"></div>
 <main>
@@ -193,7 +193,7 @@ function ver(p) {
   PANT.forEach((k) => $("#p-" + k).classList.toggle("oculto", k !== p));
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
   window.scrollTo(0, 0);
-  if (p === "evolucion") pintaEvolucion();
+  if (p === "evolucion") renderEvolucion();
 }
 window.ver = ver;
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => ver(b.dataset.p)));
@@ -386,14 +386,15 @@ function pintaResumen() {
   estado("actualizado · " + D.generado);
 }
 
-/* ---------------- evolución ---------------- */
-let evActivo = "total", evRango = "1A", evModo = "eur";
+/* ---------------- evolución (máquina de estados) ---------------- */
+const EV = { activo: "total", rango: "1A", modo: "eur" };
+const RANGOS = ["1M", "3M", "6M", "1A", "todo"];
 const CORTES = { "1M": 30, "3M": 91, "6M": 182, "1A": 366 };
 
 function serieRango(nombre) {
   const a = activo(nombre);
   if (!a) return [];
-  if (evRango === "todo") {
+  if (EV.rango === "todo") {
     // Fotos mensuales: valor, aportado acumulado y su dinero (valor/aportado − 1).
     const fotos = D.mensual || [];
     const val = (x) => nombre === "total" ? x.v : (x.a[nombre] || 0);
@@ -408,20 +409,20 @@ function serieRango(nombre) {
     const hoy = hoyISO();
     const a = activo(nombre);
     if (serie.length && serie[serie.length - 1][0] < hoy && a && a.v) {
-      const ap = evRango === "todo" && nombre === "total" ? D.total.ap : (a.ap || null);
+      const ap = nombre === "total" ? D.total.ap : (a.ap || null);
       serie.push([hoy, a.v, ap, ap ? (a.v / ap - 1) * 100 : null]);
     }
     return serie;
   }
-  const dias = CORTES[evRango];
+  const dias = CORTES[EV.rango];
   const lim = haceDias(dias);
   return (a.s || []).filter((x) => x[0] >= lim);
 }
 
 function seriePrecio(nombre) {
   const a = activo(nombre);
-  if (!a || evRango === "todo") return [];
-  const lim = haceDias(CORTES[evRango]);
+  if (!a || EV.rango === "todo") return [];
+  const lim = haceDias(CORTES[EV.rango]);
   return (a.pr || []).filter((x) => x[0] >= lim);
 }
 
@@ -438,83 +439,96 @@ function seriePrecioTodo(nombre) {
   return serie;
 }
 
-function pintaEvolucion() {
+function pintarKpis(kpis) {
+  return kpis.map(([et, va, pi]) =>
+    '<div class="kpi"><div class="et">' + et + '</div><div class="va">' + va
+    + '</div><div class="pi">' + (pi || "") + "</div></div>").join("");
+}
+
+/* Un único render que, partiendo de EV, pinta controles, serie, gráfica y los 3 KPIs
+   de forma siempre coherente con el estado. Cada control se crea entero y su gestor hace
+   EV.x = valor; renderEvolucion(). */
+function renderEvolucion() {
+  /* chips de activo */
   const chips = [{ n: "total", c: D.total.c }].concat(D.activos);
   $("#e-chips").innerHTML = chips.map((a) =>
-    '<button data-a="' + a.n + '"' + (a.n === evActivo ? ' class="on"' : "") + '><i style="background:' + a.c + '"></i>'
+    '<button data-a="' + a.n + '"' + (a.n === EV.activo ? ' class="on"' : "") + '><i style="background:' + a.c + '"></i>'
     + (a.n === "total" ? "Total" : a.n) + "</button>").join("");
-  $("#e-chips").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { evActivo = b.dataset.a; pintaEvolucion(); }));
-  $("#e-rangos").innerHTML = ["1M", "3M", "6M", "1A", "todo"].map((r) =>
-    '<button data-r="' + r + '"' + (r === evRango ? ' class="on"' : "") + ">" + (r === "todo" ? "Todo" : r) + "</button>").join("");
-  $("#e-rangos").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-    evRango = b.dataset.r;
-    pintaEvolucion();
-  }));
-  $("#e-modo").querySelectorAll("button").forEach((b) => {
-    b.classList.toggle("on", b.dataset.m === evModo);
-    b.style.opacity = "1";
-    b.onclick = () => { evModo = b.dataset.m; pintaEvolucion(); };
-  });
+  $("#e-chips").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => { EV.activo = b.dataset.a; renderEvolucion(); }));
 
-  const a = activo(evActivo), s = serieRango(evActivo);
-  const basePr = (evRango === "todo" ? seriePrecioTodo(evActivo) : seriePrecio(evActivo));
-  $("#e-det").classList.remove("on");
+  /* rangos */
+  $("#e-rangos").innerHTML = RANGOS.map((r) =>
+    '<button data-r="' + r + '"' + (r === EV.rango ? ' class="on"' : "") + ">" + (r === "todo" ? "Todo" : r) + "</button>").join("");
+  $("#e-rangos").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => { EV.rango = b.dataset.r; renderEvolucion(); }));
+
+  /* modo */
+  $("#e-modo").innerHTML = [["eur", "euros"], ["pct", "rentabilidad"]].map(([m, lab]) =>
+    '<button data-m="' + m + '"' + (m === EV.modo ? ' class="on"' : "") + ">" + lab + "</button>").join("");
+  $("#e-modo").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => { EV.modo = b.dataset.m; renderEvolucion(); }));
+
+  const a = activo(EV.activo);
   const diaA = a.m ? a.m.dia : [null, null];
   $("#e-hoy").innerHTML = '<span class="grande" style="font-size:22px">' + eur(a.v) + "</span>"
     + '<span class="mvar ' + cls(diaA[1]) + '">' + eurS(diaA[0]) + " · " + pct(diaA[1]) + " hoy</span>";
+
+  /* el detalle se oculta al entrar en cualquier estado */
+  const det = $("#e-det");
+  det.classList.remove("on");
+  det.innerHTML = "";
+
+  const s = serieRango(EV.activo);
+  const basePr = EV.rango === "todo" ? seriePrecioTodo(EV.activo) : seriePrecio(EV.activo);
   if (s.length < 2) {
     $("#e-graf").innerHTML = '<div class="vacio">sin datos en este rango</div>';
-    $("#e-kpis").innerHTML = "";
+    $("#e-kpis").innerHTML = pintarKpis([["Rentab. del rango", "—", "—"],
+      ["Máximo", "—", "—"], ["Tu dinero", "—", "histórico —"]]);
     return;
   }
-  // En % NO se dibuja la rentabilidad acumulada desde su primera compra (era la misma en todos
-  // los rangos): se dibuja el precio del activo, referido al inicio de la ventana.
+
+  /* en % se dibuja el precio referido a 0 al inicio de la ventana (nunca la ren­tab. acumulada) */
   const pr0 = basePr.length ? basePr[0][1] : null;
   const pctSerie = basePr.map((x) => [x[0], pr0 ? (x[1] / pr0 - 1) * 100 : null]).filter((x) => x[1] != null);
-  const detSerie = (evModo === "pct" && pctSerie.length > 1) ? pctSerie : s;
-  const pts = evModo === "pct" && pctSerie.length > 1
-    ? pctSerie.map((x) => ({ y: x[1], lab: fecha(x[0]) }))
-    : s.map((x) => ({ y: x[1], lab: fecha(x[0]) }));
-  const linea = evModo === "eur" ? s.map((x) => ({ y: x[2] })) : null;
-  const eje = evModo === "eur" ? eur0 : (v) => Math.round(v) + " %";
+  const enPct = EV.modo === "pct" && pctSerie.length > 1;
+  const detSerie = enPct ? pctSerie : s;
+  const pts = detSerie.map((x) => ({ y: x[1], lab: fecha(x[0]) }));
+  const linea = EV.modo === "eur" ? s.map((x) => ({ y: x[2] })) : null;
+  const eje = EV.modo === "eur" ? eur0 : (v) => Math.round(v) + " %";
   graf($("#e-graf"), pts, {
     color: a.c, linea, eje, alto: 180,
     click: (i) => {
       const f = detSerie[i][0];
       const x = s.filter((y) => y[0] <= f).pop() || s[0];
-      const pctr = evModo === "pct" ? pct(detSerie[i][1]) : "";
+      const pctr = enPct ? pct(detSerie[i][1]) : "";
       if (x[2] == null) {
-        $("#e-det").innerHTML = "<b>" + fechaLarga(f) + "</b><br>Valor <b>" + eur(x[1]) + "</b>"
+        det.innerHTML = "<b>" + fechaLarga(f) + "</b><br>Valor <b>" + eur(x[1]) + "</b>"
           + (pctr ? " · en el rango <b>" + pctr + "</b>" : "");
       } else {
-        $("#e-det").innerHTML = "<b>" + fechaLarga(f) + "</b><br>Valor <b>" + eur(x[1]) + "</b> · aportado <b>"
+        det.innerHTML = "<b>" + fechaLarga(f) + "</b><br>Valor <b>" + eur(x[1]) + "</b> · aportado <b>"
           + eur(x[2]) + "</b><br>Su dinero <b class='" + cls(x[3]) + "'>" + pct(x[3]) + "</b>"
           + (pctr ? " · el activo en el rango <b>" + pctr + "</b>" : "");
       }
-      $("#e-det").classList.add("on");
+      det.classList.add("on");
     },
   });
-  const ini = s[0], fin = s[s.length - 1];
-  const hist = (x) => x[2] == null ? null : x[1] - x[2];
+
+  /* KPIs: siempre los tres, coherentes con el estado */
+  const fin = s[s.length - 1];
   const rangoPct = (basePr.length > 1 && basePr[0][1]) ? (basePr[basePr.length - 1][1] / basePr[0][1] - 1) * 100 : null;
-  const rangoEur = (basePr.length > 1)
-    ? (evActivo === "total" ? basePr[basePr.length - 1][1] - basePr[0][1]
-                            : a.p * (basePr[basePr.length - 1][1] - basePr[0][1]))
+  const rangoEur = basePr.length > 1
+    ? (EV.activo === "total" ? basePr[basePr.length - 1][1] - basePr[0][1]
+        : a.p * (basePr[basePr.length - 1][1] - basePr[0][1]))
     : null;
   const maxPr = basePr.length > 1 ? Math.max(...basePr.map((x) => x[1])) : null;
   const fMaxPr = maxPr != null ? basePr.find((x) => x[1] === maxPr)[0] : null;
-  const maxV = Math.max(...s.map((x) => x[1]));
-  const kpis = (rangoPct == null)
-    ? [["Ahora", eur0(fin[1]), fecha(fin[0])],
-       ["Máximo", eur0(maxV), fecha(s[s.findIndex((x) => x[1] === maxV)][0])],
-       ["Rentab. desde", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>", fecha(ini[0])]]
-    : [["Rentab. del rango", '<span class="' + cls(rangoPct) + '">' + pct(rangoPct) + "</span>",
-        eurS(rangoEur)],
-       ["Máximo", eur0(maxPr), fecha(fMaxPr)],
-       ["Tu dinero", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>",
-        "histórico " + eurS(hist(fin))]];
-  $("#e-kpis").innerHTML = kpis
-    .map(([et, va, pi]) => '<div class="kpi"><div class="et">' + et + '</div><div class="va">' + va + '</div><div class="pi">' + pi + "</div></div>").join("");
+  $("#e-kpis").innerHTML = pintarKpis([
+    ["Rentab. del rango", '<span class="' + cls(rangoPct) + '">' + pct(rangoPct) + "</span>", eurS(rangoEur)],
+    ["Máximo", eur0(EV.activo === "total" ? maxPr : (maxPr == null ? null : a.p * maxPr)), fMaxPr ? fecha(fMaxPr) : ""],
+    ["Tu dinero", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>",
+      "histórico " + eurS(fin[2] == null ? null : fin[1] - fin[2])],
+  ]);
 }
 
 /* ---------------- aportado ---------------- */
@@ -579,15 +593,15 @@ function detalleActivo(nombre) {
     + '</div><div style="margin-top:14px"><button class="cerrar" id="ver-ev" style="width:100%;padding:10px">Ver evolución</button></div>';
   $("#sheet").classList.add("on");
   $("#cerrar").onclick = () => $("#sheet").classList.remove("on");
-  $("#ver-ev").onclick = () => { $("#sheet").classList.remove("on"); evActivo = nombre; ver("evolucion"); };
+  $("#ver-ev").onclick = () => { $("#sheet").classList.remove("on"); EV.activo = nombre; ver("evolucion"); };
 }
 $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("#sheet").classList.remove("on"); });
 
 /* ---------------- arranque ---------------- */
-function pinta() { pintaResumen(); if (!$("#p-evolucion").classList.contains("oculto")) pintaEvolucion(); pintaAportado(); }
+function pinta() { pintaResumen(); if (!$("#p-evolucion").classList.contains("oculto")) renderEvolucion(); pintaAportado(); }
 pinta();
 refresca(true);
-window.__app = { ver, pinta, detalleActivo, refresca, serieRango, seriePrecio, seriePrecioTodo, get D() { return D; } };
+window.__app = { ver, pinta, detalleActivo, refresca, serieRango, seriePrecio, seriePrecioTodo, get D() { return D; }, get EV() { return EV; } };
 if (location.protocol === "https:" && "serviceWorker" in navigator)
   navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
