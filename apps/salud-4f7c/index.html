@@ -85,7 +85,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v3011-0008</div>
+<div id="marca" hidden>v3011-0011</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -148,6 +148,14 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
       <div class="sub2" id="comp-agua-t"></div><div id="comp-agua"></div>
       <div class="sub2" id="comp-visc-t"></div><div id="comp-visc"></div>
       <div class="det" id="comp-det"></div>
+    </div>
+    <div class="tarjeta" id="tar-medidas" style="display:none">
+      <h2>Medidas · cinta</h2>
+      <div class="sub2" id="med-cintura-t"></div><div id="med-cintura"></div>
+      <div class="sub2" id="med-cadera-t"></div><div id="med-cadera"></div>
+      <div class="sub2" id="med-cuello-t"></div><div id="med-cuello"></div>
+      <div class="det" id="med-det"></div>
+      <div class="pie"><span id="med-ica"></span><span id="med-marina"></span></div>
     </div>
     <div class="tarjeta">
       <h2>Pesajes</h2>
@@ -263,6 +271,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[<>&"]/g, (c) => ({"<":"&
 const mayus = (s) => { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const n0 = (n) => (n == null ? "—" : Math.round(n).toLocaleString("es-ES"));
 const n1 = (n) => (n == null ? "—" : (Math.round(n * 10) / 10).toFixed(1).replace(".", ","));
+const n2 = (n) => (n == null ? "—" : (Math.round(n * 100) / 100).toFixed(2).replace(".", ","));
 const fecha = (f) => { const p = f.split("-"); return p[2] + "/" + p[1]; };
 const fechaLarga = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-ES",
   { weekday: "long", day: "numeric", month: "long" });
@@ -572,6 +581,7 @@ function pintaPeso() {
   $("#peso-det").classList.remove("on");
   if (pesoSel != null) { const k = pesoSel; pesoSel = null; selPeso(k); }
   pintaComposicion();
+  pintaMedidas();
   $("#peso-lista").innerHTML = pesoPts.slice(-10).reverse().map((p) =>
     '<div class="fila"><span>' + fecha(p.f) + '</span><span class="der"><b>' + n1(p.kg) + " kg</b>" +
     (p.grasa_pct != null ? " · " + n1(p.grasa_pct) + " % (" + n1(p.grasa_kg) + " kg)" : "") +
@@ -1049,6 +1059,66 @@ function selComp(i) {
   ["#comp-grasa", "#comp-musc", "#comp-agua", "#comp-visc"].forEach((s) => marca($(s), i));
 }
 window.selComp = selComp;
+
+/* ---------------- medidas de cinta (aparece con el primer apunte) ---------------- */
+let medPts = [], medSel = null;
+function marina(cintura, cuello) {
+  const h = (D.perfil && D.perfil.altura) || 185;
+  if (!cintura || !cuello || cintura <= cuello) return null;
+  return 495 / (1.0324 - 0.19077 * Math.log10(cintura - cuello) + 0.15456 * Math.log10(h)) - 450;
+}
+function icaMed(cintura, cadera) {
+  if (!cintura || !cadera) return null;
+  return cintura / cadera;
+}
+function pintaMedidas() {
+  medPts = (D.medidas || []).filter((m) => m.f);
+  const caja = $("#tar-medidas");
+  if (!medPts.length) { caja.style.display = "none"; return; }
+  caja.style.display = "";
+  const serie = (sel, campo, col, tit, paso, ref) => {
+    const con = medPts.filter((m) => m[campo] != null);
+    const cont = $(sel), rot = $("#" + sel.slice(1) + "-t");
+    if (!con.length) { cont.innerHTML = ""; rot.textContent = ""; return; }
+    const ult = con[con.length - 1][campo];
+    grafLinea(cont, medPts.map((m) => ({ y: m[campo], lab: fecha(m.f) })),
+      { alto: 70, color: col, click: selMedida, paso: paso, ref: ref });
+    rot.innerHTML = tit + " · <b>" + n1(ult) + " cm</b>";
+  };
+  serie("#med-cintura", "cintura", "var(--rojo)", "Cintura (ombligo)", 1, 94);
+  serie("#med-cadera", "cadera", "var(--azul)", "Cadera", 1);
+  serie("#med-cuello", "cuello", "var(--morado)", "Cuello", 1);
+  const u = medPts[medPts.length - 1];
+  const i = icaMed(u.cintura, u.cadera), ma = marina(u.cintura, u.cuello);
+  $("#med-ica").innerHTML = i == null ? "" : "ICA <b>" + n2(i) + "</b>" + (i >= 0.9 ? " · ≥0,90" : "");
+  $("#med-marina").innerHTML = ma == null ? "" : "Marina <b>" + n1(ma) + " %</b>";
+  $("#med-det").classList.remove("on");
+  if (medSel != null) { const k = medSel; medSel = null; if (k < medPts.length) selMedida(k); }
+}
+function selMedida(i) {
+  const m = medPts[i]; if (!m) return;
+  if (medSel === i) {
+    medSel = null; ["#med-cintura", "#med-cadera", "#med-cuello"].forEach((s) => quitaMarca($(s)));
+    $("#med-det").classList.remove("on"); return;
+  }
+  medSel = i;
+  const i2 = icaMed(m.cintura, m.cadera), ma = marina(m.cintura, m.cuello);
+  let t = "<b>" + mayus(fechaLarga(m.f)) + "</b>" +
+    (m.cintura != null ? " · cintura <b>" + n1(m.cintura) + " cm</b>" : "") +
+    (m.cadera != null ? " · cadera <b>" + n1(m.cadera) + " cm</b>" : "") +
+    (m.cuello != null ? " · cuello <b>" + n1(m.cuello) + " cm</b>" : "");
+  const extra = ["pecho", "brazo", "muslo"].filter((k) => m[k] != null)
+    .map((k) => mayus(k) + " <b>" + n1(m[k]) + "</b>").join(" · ");
+  if (extra) t += "<br>" + extra;
+  if (i2 != null || ma != null)
+    t += "<br>" + (i2 != null ? "ICA <b>" + n2(i2) + "</b>" + (i2 >= 0.9 ? " (≥0,90)" : "") : "") +
+      (ma != null ? (i2 != null ? " · " : "") + "Marina <b>" + n1(ma) + " % de grasa</b>" : "");
+  if (m.notas) t += '<br><span style="font-size:11.5px">' + esc(m.notas) + "</span>";
+  $("#med-det").innerHTML = t;
+  $("#med-det").classList.add("on");
+  ["#med-cintura", "#med-cadera", "#med-cuello"].forEach((s) => marca($(s), i));
+}
+window.selMedida = selMedida;
 
 /* ---------------- zonas de FC ---------------- */
 let zonDias = [], zonSel = null;
