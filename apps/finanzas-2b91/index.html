@@ -114,7 +114,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
 <div class="tirar" id="tirar">suelta para actualizar</div>
 <header>
   <h1><i id="punto"></i>Finanzas</h1>
-  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v3011-0016</span></div>
+  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v3011-0018</span></div>
 </header>
 <div id="estado"></div>
 <main>
@@ -369,7 +369,7 @@ function pintaResumen() {
       + pctPlano(a.peso) + " · obj. " + pctPlano(a.obj) + "</span></div></div>"
       + '<div class="spark" id="sp' + i + '"></div>'
       + '<div class="der"><div class="val">' + eur0(a.v) + '</div>'
-      + '<div class="dia ' + cls(dd[1]) + '">' + pct(dd[1]) + "</div></div></div>";
+      + '<div class="dia ' + cls(dd[1]) + '">' + eurS(dd[0]) + " (" + pct(dd[1]) + ")</div></div></div>";
   }).join("");
   D.activos.forEach((a, i) => sparkline($("#sp" + i), a.s, a.c));
   document.querySelectorAll("#r-activos .fila").forEach((f) =>
@@ -385,12 +385,18 @@ function serieRango(nombre) {
   const a = activo(nombre);
   if (!a) return [];
   if (evRango === "todo") {
-    // Fotos mensuales de «Base de Datos»: no hay aportado ni % de su dinero, solo el valor.
+    // Fotos mensuales de «Base de Datos»: no hay aportado, así que el % es la variación
+    // del valor desde el primer mes en que el activo ya existía.
     const fotos = D.mensual || [];
     const val = (x) => nombre === "total" ? x.v : (x.a[nombre] || 0);
     let i0 = 0;
     while (i0 < fotos.length && !val(fotos[i0])) i0++;   // fuera los meses en que aún no existía
-    return fotos.slice(i0).map((x) => [x.f, val(x), null, null]);
+    const serie = fotos.slice(i0);
+    const v0 = serie.length ? val(serie[0]) : 0;
+    return serie.map((x) => {
+      const v = val(x);
+      return [x.f, v, null, v0 ? (v / v0 - 1) * 100 : null];
+    });
   }
   const dias = CORTES[evRango];
   const lim = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
@@ -407,14 +413,12 @@ function pintaEvolucion() {
     '<button data-r="' + r + '"' + (r === evRango ? ' class="on"' : "") + ">" + (r === "todo" ? "Todo" : r) + "</button>").join("");
   $("#e-rangos").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     evRango = b.dataset.r;
-    if (evRango === "todo") evModo = "eur";   // las fotos mensuales no llevan aportado: solo euros
     pintaEvolucion();
   }));
   $("#e-modo").querySelectorAll("button").forEach((b) => {
-    const prohibido = evRango === "todo" && b.dataset.m === "pct";
     b.classList.toggle("on", b.dataset.m === evModo);
-    b.style.opacity = prohibido ? ".35" : "1";
-    b.onclick = () => { if (prohibido) return; evModo = b.dataset.m; pintaEvolucion(); };
+    b.style.opacity = "1";
+    b.onclick = () => { evModo = b.dataset.m; pintaEvolucion(); };
   });
 
   const a = activo(evActivo), s = serieRango(evActivo);
@@ -432,7 +436,8 @@ function pintaEvolucion() {
     click: (i) => {
       const x = s[i];
       if (x[2] == null) {
-        $("#e-det").innerHTML = "<b>" + fechaLarga(x[0]) + "</b><br>Valor <b>" + eur(x[1]) + "</b>";
+        $("#e-det").innerHTML = "<b>" + fechaLarga(x[0]) + "</b><br>Valor <b>" + eur(x[1])
+          + "</b><br>Variación desde el inicio <b class='" + cls(x[3]) + "'>" + pct(x[3]) + "</b>";
       } else {
         $("#e-det").innerHTML = "<b>" + fechaLarga(x[0]) + "</b><br>Valor <b>" + eur(x[1]) + "</b> · aportado <b>"
           + eur(x[2]) + "</b><br>Rentabilidad de su dinero <b class='" + cls(x[3]) + "'>" + pct(x[3]) + "</b>";
@@ -444,7 +449,7 @@ function pintaEvolucion() {
   const dv = fin[1] - ini[1], dp = ini[1] ? dv / ini[1] * 100 : null;
   const max = Math.max(...s.map((x) => x[1])), min = Math.min(...s.map((x) => x[1]));
   const tercero = fin[2] == null
-    ? ["Desde", fecha(ini[0]), s.length + " fotos"]
+    ? ["Rentab. desde", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>", fecha(ini[0])]
     : ["Rentab. dinero", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>", "aportado " + eur0(fin[2])];
   const primero = fin[2] == null
     ? ["Ahora", eur0(fin[1]), fecha(fin[0])]
@@ -503,11 +508,14 @@ function detalleActivo(nombre) {
     + "<h3>" + nombre + '</h3><button class="cerrar" id="cerrar">Cerrar</button></div>'
     + '<div class="grande" style="font-size:28px">' + eur(a.v) + "</div>"
     + '<div class="mvar ' + cls(m.dia[1]) + '">' + eurS(m.dia[0]) + " · " + pct(m.dia[1]) + " hoy</div>"
-    + '<div class="rej">' + cel("Histórico", m.hist) + cel("YTD", m.ytd) + cel("Mes", m.mes) + cel("Semana", m.sem) + "</div>"
+    + '<div class="rej">' + cel("Día", m.dia) + cel("Semana", m.sem) + cel("Mes", m.mes)
+    + cel("YTD", m.ytd) + cel("Histórico", m.hist)
+    + '<div><div class="et">Peso / objetivo</div><div class="va">' + pctPlano(a.peso) + '</div>'
+    + '<div class="pi" style="color:' + semaforo(a.desv) + '">' + (a.desv >= 0 ? "+" : "\u2212")
+    + Math.abs(a.desv).toFixed(2).replace(".", ",") + " pts</div></div></div>"
     + '<div class="rej" style="margin-top:9px"><div><div class="et">Participaciones</div><div class="va">'
     + a.p.toLocaleString("es-ES", { maximumFractionDigits: 3 }) + '</div><div class="pi">VL ' + (a.vl ? a.vl.toLocaleString("es-ES", { maximumFractionDigits: 4 }) + " €" : "—") + "</div></div>"
-    + '<div><div class="et">Peso / objetivo</div><div class="va">' + pctPlano(a.peso) + '</div>'
-    + '<div class="pi" style="color:' + semaforo(a.desv) + '">' + (a.desv >= 0 ? "+" : "\u2212") + Math.abs(a.desv).toFixed(2).replace(".", ",") + " pts</div></div></div>"
+    + '<div><div class="et">Compras</div><div class="va">' + a.ncom + '</div><div class="pi">' + (a.ult ? "última " + fecha(a.ult) : "") + "</div></div></div>"
     + '<div style="margin-top:12px"><div class="et" style="font-size:10.5px;color:var(--gris);text-transform:uppercase;letter-spacing:.5px">'
     + "Últimas compras <span style='text-transform:none'>(" + a.ncom + " en total)</span></div>"
     + compras.map((x) => '<div class="ap"><div><div class="a">' + fecha(x.f) + '</div><div class="f">'
