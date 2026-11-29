@@ -252,7 +252,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2911-1456</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2911-1458</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -604,11 +604,19 @@ function mezclaRegistro(){
 }
 
 /* ---------- portada ---------- */
+/* el mismo código existe en A y en B (1A es hip thrust en A y prensa en B): se resuelve por rutina */
+function ejDeModo(modo, id){
+  if (modo === "CORE") return D.rutinas.CORE.ej.find(x => x.id === id) || null;
+  const r = D.rutinas[modo]; if (!r || !r.bloques) return null;
+  for (const b of r.bloques) for (const e of b.ej) if (e.id === id) return e;
+  return null;
+}
 /* kilos movidos = Σ (kg × repes de cada serie marcada) */
-function tonelajeDe(registro){
+function tonelajeDe(registro, modo){
+  const m = modo || st.modo;
   let total = 0;
   Object.keys(registro || {}).forEach(id => {
-    const e = ejDeTodo(id); if (!e) return;
+    const e = ejDeModo(m, id); if (!e) return;
     const repsEj = parseInt(e.repsText, 10) || null;
     (registro[id].s || []).forEach(s => {
       if (!s.hecho || s.kg === null || s.kg === undefined) return;
@@ -627,7 +635,7 @@ function ultimaDe(modo){
     if (f.modo !== modo || !f.fecha) return;
     if (!u || f.fecha >= u.fecha) {
       u = {fecha: f.fecha, min: f.min,
-           kg: (modo === "MOV") ? null : (f.vol || tonelajeDe(f.reg))};
+           kg: (modo === "MOV") ? null : (f.vol || tonelajeDe(f.reg, modo))};
     }
   });
   return u;
@@ -1589,7 +1597,7 @@ function recordsDe(){
   Object.keys(D.records || {}).forEach(n => { R[n] = Object.assign({}, D.records[n]); });
   (st.historial || []).forEach(f => {
     Object.keys(f.reg || {}).forEach(id => {
-      const e = ejDeTodo(id); if (!e) return;
+      const e = ejDeModo(f.modo, id); if (!e) return;   // por rutina: el 1A de B no es el 1A de A
       const r = f.reg[id];
       if (r.p) return;                      // un día puntual no hace récord
       (r.s || []).forEach(s => {
