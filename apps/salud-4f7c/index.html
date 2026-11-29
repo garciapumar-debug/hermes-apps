@@ -65,7 +65,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v2911-2339</div>
+<div id="marca" hidden>v2911-2341</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -314,19 +314,44 @@ function grafBarras(caja, serie, opts) {
 /* marca visual de la bolita o columna elegida (pedido suyo, 29/11/2026) */
 function marca(caja, idx) {
   if (!caja) return;
+  var elegida = null;
   caja.querySelectorAll("[data-i]").forEach(function (el) {
     var on = +el.dataset.i === idx;
     if (el.tagName === "circle") {
-      el.setAttribute("r", on ? 7.5 : 5);
+      el.setAttribute("r", on ? 8 : 5);
       el.setAttribute("stroke", on ? "#ffffff" : "#0e1014");
-      el.setAttribute("stroke-width", on ? 2.4 : 1.6);
+      el.setAttribute("stroke-width", on ? 2.6 : 1.6);
     } else {
-      el.setAttribute("stroke", on ? "#e9edf3" : "none");
-      el.setAttribute("stroke-width", on ? 1.8 : 0);
+      el.setAttribute("stroke", on ? "#ffffff" : "none");
+      el.setAttribute("stroke-width", on ? 2 : 0);
       var a = parseFloat(el.getAttribute("data-alfa") || "1");
-      el.setAttribute("fill-opacity", on ? a : (a * 0.55).toFixed(2));
+      el.setAttribute("fill-opacity", on ? a : (a * 0.45).toFixed(2));
+      if (on) elegida = el;
     }
   });
+  /* banda vertical sobre la columna elegida: con 30 barras finas, el borde solo no se ve */
+  if (elegida) {
+    var svg = elegida.ownerSVGElement;
+    var vbA = (svg.getAttribute("viewBox") || "0 0 320 130").split(/\s+/);
+    var alto = parseFloat(vbA[3]) || 130;
+    var banda = svg.querySelector(".selbanda");
+    if (!banda) {
+      banda = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      banda.setAttribute("class", "selbanda");
+      banda.setAttribute("fill", "#ffffff");
+      banda.setAttribute("fill-opacity", "0.13");
+      var lineas = svg.querySelectorAll(".rejilla");
+      var arriba = 10;
+      lineas.forEach(function (l) { arriba = Math.min(arriba, parseFloat(l.getAttribute("y1"))); });
+      banda.setAttribute("y", arriba);
+      banda.setAttribute("height", Math.max(10, alto - 16 - arriba).toFixed(1));
+      svg.insertBefore(banda, svg.firstChild);
+    }
+    var x = parseFloat(elegida.getAttribute("x")), w = parseFloat(elegida.getAttribute("width"));
+    var ancho = Math.max(w, 9);
+    banda.setAttribute("x", (x + w / 2 - ancho / 2).toFixed(1));
+    banda.setAttribute("width", ancho.toFixed(1));
+  }
 }
 
 /* ---------------- HOY ---------------- */
