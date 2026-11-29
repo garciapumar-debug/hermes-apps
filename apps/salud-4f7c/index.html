@@ -65,7 +65,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v2911-2338</div>
+<div id="marca" hidden>v2911-2339</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -452,7 +452,7 @@ function selEntreno(i) {
 window.selEntreno = selEntreno;
 
 /* ---------------- COMIDA ---------------- */
-let comDias = [], diaSel = null;
+let comDias = [], diaSel = null, comSel = null;
 function pintaComida() {
   comDias = (D.dias || []).slice(-30);
   grafBarras($("#com-graf"), comDias.map((d) => {
@@ -480,10 +480,12 @@ function pintaComida() {
   $("#com-dia").innerHTML = (D.comidas[diaSel] || []).map((m) =>
     '<div class="fila"><span>' + (m.h ? '<b style="font-size:12px;color:var(--gris)">' + m.h + "</b> " : "") +
     esc(m.d) + '</span><span class="der">' + n0(m.k) + " · " + n1(m.p) + " g</span></div>").join("");
+  if (comSel != null) { marca($("#com-graf"), comSel); marca($("#com-prot"), comSel); }
 }
 function selDia(f) { diaSel = f; pintaComida(); }
 function selComida(i) {
   const d = comDias[i]; if (!d) return;
+  comSel = i;
   marca($("#com-graf"), i); marca($("#com-prot"), i);
   if (D.comidas && D.comidas[d.f]) { selDia(d.f); return; }
   const aj = gastoAj(d);
@@ -494,7 +496,7 @@ function selComida(i) {
 window.selDia = selDia;
 
 /* ---------------- arranque ---------------- */
-function pinta() { pintaHoy(); pintaPeso(); pintaEntreno(); pintaComida(); }
+function pinta() { comSel = null; pintaHoy(); pintaPeso(); pintaEntreno(); pintaComida(); }
 pinta();
 estado("datos del " + D.generado);
 refresca(true);
