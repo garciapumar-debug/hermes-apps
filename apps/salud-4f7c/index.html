@@ -73,6 +73,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 .mes .d.cerveza{background:#241d10;border-color:#4a3a18;color:#f0c060;font-weight:700;font-size:13px}
 .mes .d.hoy{outline:1.5px solid var(--verde);outline-offset:-1.5px}
 .mes .d .nud{position:absolute;top:2px;left:4px;font-size:7.5px;color:#6b7688;font-weight:400}
+.mes .d.sel{outline:2px solid #ffffff;outline-offset:-2px}
 .flecha{background:#1c222c;border:1px solid var(--borde);color:var(--txt);border-radius:9px;
   padding:5px 11px;font-size:14px;font-family:inherit}
 .pie{display:flex;justify-content:space-between;font-size:12px;color:var(--gris);margin-top:10px;gap:8px}
@@ -84,7 +85,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v2911-2355</div>
+<div id="marca" hidden>v3011-0001</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -121,6 +122,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
       </div>
       <div class="sub2">Deuda por noche (min)</div>
       <div id="sueno-deuda"></div>
+      <div class="det" id="sueno-det"></div>
       <div class="pie" id="sueno-pie"></div>
     </div>
     <div class="tarjeta">
@@ -128,6 +130,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
       <div class="sub2">HRV (ms)</div><div id="vit-hrv"></div>
       <div class="sub2">FC reposo (ppm)</div><div id="vit-fcr"></div>
       <div class="sub2">Respiración (rpm)</div><div id="vit-resp"></div>
+      <div class="det" id="vit-det"></div>
     </div>
   </section>
 
@@ -144,6 +147,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
       <div class="sub2" id="comp-musc-t"></div><div id="comp-musc"></div>
       <div class="sub2" id="comp-agua-t"></div><div id="comp-agua"></div>
       <div class="sub2" id="comp-visc-t"></div><div id="comp-visc"></div>
+      <div class="det" id="comp-det"></div>
     </div>
     <div class="tarjeta">
       <h2>Pesajes</h2>
@@ -166,6 +170,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
         <span><i style="background:#1fbf6b"></i>Z2</span><span><i style="background:#e0a83c"></i>Z3</span>
         <span><i style="background:#e8564a"></i>Z4</span><span><i style="background:#a3271f"></i>Z5</span>
       </div>
+      <div class="det" id="zon-det"></div>
     </div>
     <div class="tarjeta">
       <h2 style="display:flex;justify-content:space-between;align-items:center">
@@ -261,6 +266,9 @@ const n1 = (n) => (n == null ? "—" : (Math.round(n * 10) / 10).toFixed(1).repl
 const fecha = (f) => { const p = f.split("-"); return p[2] + "/" + p[1]; };
 const fechaLarga = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-ES",
   { weekday: "long", day: "numeric", month: "long" });
+/* horas con h y minutos con apóstrofo pegados: 7h49' */
+const hm = (h) => { if (h == null) return "—"; const m = Math.round(h * 60);
+  return Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0") + "'"; };
 const hoyD = () => (D.dias && D.dias[D.dias.length - 1]) || {};
 const colorBB = (v) => (v == null ? "var(--gris)" : v >= 70 ? "var(--verde)" : v >= 40 ? "var(--ambar)" : "var(--rojo)");
 const colorBal = (b) => (b == null ? "#2b323e" : b >= 0 ? "var(--rojo)" : b > -500 ? "var(--verde-claro)"
@@ -414,9 +422,10 @@ function grafBarras(caja, serie, opts) {
 /* marca visual de la bolita o columna elegida (pedido suyo, 29/11/2026) */
 function marca(caja, idx) {
   if (!caja) return;
-  var elegida = null;
+  var elegida = null, encontrado = false;
   caja.querySelectorAll("[data-i]").forEach(function (el) {
     var on = +el.dataset.i === idx;
+    if (on) encontrado = true;
     if (el.tagName === "circle") {
       el.setAttribute("r", on ? 8 : 5);
       el.setAttribute("stroke", on ? "#ffffff" : "#0e1014");
@@ -430,28 +439,67 @@ function marca(caja, idx) {
     }
   });
   /* banda vertical sobre la columna elegida: con 30 barras finas, el borde solo no se ve */
-  if (elegida) {
-    var svg = elegida.ownerSVGElement;
-    var vbA = (svg.getAttribute("viewBox") || "0 0 320 130").split(/\s+/);
-    var alto = parseFloat(vbA[3]) || 130;
-    var banda = svg.querySelector(".selbanda");
-    if (!banda) {
-      banda = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      banda.setAttribute("class", "selbanda");
-      banda.setAttribute("fill", "#ffffff");
-      banda.setAttribute("fill-opacity", "0.13");
-      var lineas = svg.querySelectorAll(".rejilla");
-      var arriba = 10;
-      lineas.forEach(function (l) { arriba = Math.min(arriba, parseFloat(l.getAttribute("y1"))); });
-      banda.setAttribute("y", arriba);
-      banda.setAttribute("height", Math.max(10, alto - 16 - arriba).toFixed(1));
-      svg.insertBefore(banda, svg.firstChild);
-    }
-    var x = parseFloat(elegida.getAttribute("x")), w = parseFloat(elegida.getAttribute("width"));
-    var ancho = Math.max(w, 9);
-    banda.setAttribute("x", (x + w / 2 - ancho / 2).toFixed(1));
-    banda.setAttribute("width", ancho.toFixed(1));
+  if (elegida)
+    pintaBanda(elegida.ownerSVGElement, parseFloat(elegida.getAttribute("x")),
+               parseFloat(elegida.getAttribute("width")), 1);
+}
+
+/* banda vertical de selección (se reutiliza en barras y en apiladas) */
+function pintaBanda(svg, x, w, alfa) {
+  if (!svg) return;
+  var vbA = (svg.getAttribute("viewBox") || "0 0 320 130").split(/\s+/);
+  var alto = parseFloat(vbA[3]) || 130;
+  var banda = svg.querySelector(".selbanda");
+  if (!banda) {
+    banda = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    banda.setAttribute("class", "selbanda");
+    banda.setAttribute("fill", "#ffffff");
+    var lineas = svg.querySelectorAll(".rejilla");
+    var arriba = 10;
+    lineas.forEach(function (l) { arriba = Math.min(arriba, parseFloat(l.getAttribute("y1"))); });
+    banda.setAttribute("y", arriba);
+    banda.setAttribute("height", Math.max(10, alto - 16 - arriba).toFixed(1));
+    svg.insertBefore(banda, svg.firstChild);
   }
+  banda.setAttribute("fill-opacity", alfa == null ? 0.13 : alfa);
+  var ancho = Math.max(w, 9);
+  banda.setAttribute("x", (x + w / 2 - ancho / 2).toFixed(1));
+  banda.setAttribute("width", ancho.toFixed(1));
+}
+
+/* quitar la marca: vuelve todo a su sitio (segundo toque = desmarcar) */
+function quitaMarca(caja) {
+  if (!caja) return;
+  caja.querySelectorAll("[data-i]").forEach(function (el) {
+    if (el.tagName === "circle") {
+      el.setAttribute("r", 5);
+      el.setAttribute("stroke", "#0e1014");
+      el.setAttribute("stroke-width", 1.6);
+    } else {
+      el.setAttribute("stroke", "none");
+      el.setAttribute("stroke-width", 0);
+      el.setAttribute("fill-opacity", el.getAttribute("data-alfa") || 1);
+    }
+  });
+  var b = caja.querySelector(".selbanda");
+  if (b) b.parentNode.removeChild(b);
+}
+function quitaApilado(caja) {
+  if (!caja) return;
+  caja.querySelectorAll("[data-col]").forEach(function (el) { el.setAttribute("fill-opacity", 1); });
+  var b = caja.querySelector(".selbanda");
+  if (b) b.parentNode.removeChild(b);
+}
+
+/* marca para columnas apiladas (sueño y zonas): atenúa el resto y deja banda */
+function marcaApilado(caja, idx) {
+  if (!caja) return;
+  caja.querySelectorAll("[data-col]").forEach(function (el) {
+    el.setAttribute("fill-opacity", +el.dataset.col === idx ? 1 : 0.28);
+  });
+  var hit = caja.querySelector('[data-i="' + idx + '"]');
+  if (hit) pintaBanda(hit.ownerSVGElement, parseFloat(hit.getAttribute("x")),
+                      parseFloat(hit.getAttribute("width")), 0.10);
 }
 
 /* ---------------- HOY ---------------- */
@@ -505,12 +553,13 @@ function pintaHoy() {
 }
 
 /* ---------------- PESO ---------------- */
-let pesoPts = [];
+let pesoPts = [], pesoSel = null;
 function pintaPeso() {
   pesoPts = (D.peso || []).filter((p) => p.kg != null);
   grafLinea($("#peso-graf"), pesoPts.map((p) => ({ y: p.kg, lab: fecha(p.f) })),
     { color: "var(--verde)", alto: 150, ref: D.perfil.obj_peso, click: selPeso });
   $("#peso-det").classList.remove("on");
+  if (pesoSel != null) { const k = pesoSel; pesoSel = null; selPeso(k); }
   pintaComposicion();
   $("#peso-lista").innerHTML = pesoPts.slice(-10).reverse().map((p) =>
     '<div class="fila"><span>' + fecha(p.f) + '</span><span class="der"><b>' + n1(p.kg) + " kg</b>" +
@@ -519,6 +568,10 @@ function pintaPeso() {
 }
 function selPeso(i) {
   const p = pesoPts[i]; if (!p) return;
+  if (pesoSel === i) {
+    pesoSel = null; quitaMarca($("#peso-graf")); $("#peso-det").classList.remove("on"); return;
+  }
+  pesoSel = i;
   const ant = i > 0 ? pesoPts[i - 1] : null;
   const dk = ant && ant.kg != null ? p.kg - ant.kg : null;
   $("#peso-det").innerHTML = '<b>' + mayus(fechaLarga(p.f)) + "</b> · <b>" + n1(p.kg) + " kg</b>" +
@@ -532,7 +585,7 @@ function selPeso(i) {
 window.selPeso = selPeso;
 
 /* ---------------- ENTRENO ---------------- */
-let entDias = [];
+let entDias = [], entSel = null;
 let RANGO = 7;
 function setRango(n) { RANGO = n; pintaEntreno(); }
 window.setRango = setRango;
@@ -546,6 +599,7 @@ function pintaEntreno() {
     { alto: 140, click: selEntreno, paso: 30, formatoEje: (v) => v + "′" });
   pintaZonas();
   $("#ent-det").classList.remove("on");
+  if (entSel != null) { const k = entSel; entSel = null; selEntreno(k); }
 
   const sem = (D.dias || []).slice(-RANGO);
   const ses = sem.reduce((a, d) => a + ((d.ses || []).length || (d.min_wh ? 1 : 0)), 0);
@@ -581,6 +635,10 @@ function pintaEntreno() {
 }
 function selEntreno(i) {
   const d = entDias[i]; if (!d) return;
+  if (entSel === i) {
+    entSel = null; quitaMarca($("#ent-graf")); $("#ent-det").classList.remove("on"); return;
+  }
+  entSel = i;
   const ses = d.ses || [];
   const extra = (!ses.length && d.min_wh) ? "<br>" + Math.round(d.min_wh) + "′ " + esc(mayus((d.dep_wh || []).join(" + "))) + " · WHOOP" : "";
   $("#ent-det").innerHTML = '<b>' + mayus(fechaLarga(d.f)) + "</b> · <b>" + minDe(d) + " min</b>" +
@@ -626,6 +684,7 @@ function pintaComida() {
 function selDia(f) { diaSel = f; pintaComida(); }
 function selComida(i) {
   const d = comDias[i]; if (!d) return;
+  if (comSel === i) { comSel = null; diaSel = null; pintaComida(); return; }
   comSel = i;
   marca($("#com-graf"), i); marca($("#com-prot"), i);
   if (D.comidas && D.comidas[d.f]) { selDia(d.f); return; }
@@ -696,6 +755,11 @@ function pintaPasos() {
   }
   $("#pasos-det").classList.remove("on");
   $("#pasos-rej").querySelectorAll("[data-f]").forEach((c) => c.addEventListener("click", () => {
+    if (c.classList.contains("sel")) {
+      c.classList.remove("sel"); $("#pasos-det").classList.remove("on"); return;
+    }
+    $("#pasos-rej").querySelectorAll(".sel").forEach((x) => x.classList.remove("sel"));
+    c.classList.add("sel");
     const k = c.getAttribute("data-f"), d = mapa[k], p = pasosDe(d);
     $("#pasos-det").innerHTML = "<b>" + mayus(fechaLarga(k)) + "</b> · " +
       (p.v ? "<b>" + n0(p.v) + " pasos</b>" + (p.f === "whoop" ? " · WHOOP" : "") : "sin dato");
@@ -738,6 +802,11 @@ function pintaMes() {
   $("#cer-racha").innerHTML = "racha <b>" + rachaActual() + "</b> · récord <b>" + rachaRecord() + "</b>";
   $("#cer-det").classList.remove("on");
   $("#mes-rej").querySelectorAll("[data-f]").forEach((c) => c.addEventListener("click", () => {
+    if (c.classList.contains("sel")) {
+      c.classList.remove("sel"); $("#cer-det").classList.remove("on"); return;
+    }
+    $("#mes-rej").querySelectorAll(".sel").forEach((x) => x.classList.remove("sel"));
+    c.classList.add("sel");
     const k = c.getAttribute("data-f"), z = (D.cervezas || {})[k];
     $("#cer-det").innerHTML = "<b>" + mayus(fechaLarga(k)) + "</b> · " +
       (z ? "<b>" + z.t + " " + (z.t === 1 ? "tercio" : "tercios") + "</b> (" + n1(z.u) + " ud)" +
@@ -794,12 +863,15 @@ function grafApilado(caja, serie, opts) {
     p.partes.forEach((part) => {
       if (!part.v) return;
       const y1 = Y(acc + part.v), y2 = Y(acc), hh = Math.max(0.6, y2 - y1);
-      s += '<rect x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + an.toFixed(1)
+      s += '<rect data-col="' + i + '" x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + an.toFixed(1)
         + '" height="' + hh.toFixed(1) + '" fill="' + part.color + '" rx="0.8"/>';
       acc += part.v;
     });
     if (!acc) s += '<line x1="' + x.toFixed(1) + '" x2="' + (x + an).toFixed(1) + '" y1="' + (mt + H2)
       + '" y2="' + (mt + H2) + '" stroke="#2a3140"/>';
+    /* zona de toque de toda la columna: pincha también en el hueco y en los días a cero */
+    s += '<rect class="pto" data-i="' + i + '" x="' + (ml + i * w).toFixed(1) + '" y="' + mt + '" width="'
+      + w.toFixed(1) + '" height="' + H2 + '" fill="transparent"/>';
   });
   const pasol = Math.ceil(serie.length / 6);
   serie.forEach((p, i) => {
@@ -808,36 +880,74 @@ function grafApilado(caja, serie, opts) {
       + (p.lab || "") + "</text>";
   });
   caja.innerHTML = s + "</svg>";
+  if (opts.click)
+    caja.querySelectorAll("[data-i]").forEach((el) => el.addEventListener("click", () => opts.click(+el.dataset.i)));
 }
 
 /* ---------------- sueño: etapas, deuda y pie ---------------- */
+let sueDias = [];
 function pintaSueno() {
-  const ds = (D.dias || []).slice(-14);
-  grafApilado($("#sueno-graf"), ds.map((d) => ({
+  sueDias = (D.dias || []).slice(-14);
+  grafApilado($("#sueno-graf"), sueDias.map((d) => ({
     lab: fecha(d.f),
     partes: [{ v: d.prof || 0, color: "#3a2f6e" }, { v: d.rem || 0, color: "#5f4bd8" },
              { v: d.ligero || 0, color: "#2b3a52" }] })),
-    { alto: 120, paso: 2, formatoEje: (v) => v + "h" });
-  const deuda = ds.map((d) => (d.necesita ? Math.round((d.necesita - (d.sueno_h || 0)) * 60) : null));
-  grafBarras($("#sueno-deuda"), ds.map((d, i) => ({
+    { alto: 120, paso: 2, formatoEje: (v) => v + "h", click: selSueno });
+  const deuda = sueDias.map((d) => (d.necesita ? Math.round((d.necesita - (d.sueno_h || 0)) * 60) : null));
+  grafBarras($("#sueno-deuda"), sueDias.map((d, i) => ({
     y: deuda[i] == null ? 0 : Math.abs(deuda[i]), lab: fecha(d.f),
     color: deuda[i] == null ? "#2b323e" : (deuda[i] > 0 ? "var(--ambar)" : "var(--verde)") })),
-    { alto: 80, paso: 60, formatoEje: (v) => v });
+    { alto: 80, paso: 60, formatoEje: (v) => v, click: selSueno });
   const d = hoyD();
   $("#sueno-pie").innerHTML = "anoche <b>" + n1(d.sueno_h) + "h</b>" +
     (d.score ? " · score <b>" + d.score + "</b>" : "") +
     (d.necesita ? " · deuda <b>" + Math.round((d.necesita - (d.sueno_h || 0)) * 60) + "′</b>" : "") +
     " · siesta " + (d.siesta || 0) + "′";
+  $("#sueno-det").classList.remove("on");
+  if (sueSel != null) { const k = sueSel; sueSel = null; if (k < sueDias.length) selSueno(k); }
 }
+let sueSel = null;
+function selSueno(i) {
+  const d = sueDias[i]; if (!d) return;
+  if (sueSel === i) {
+    sueSel = null; quitaApilado($("#sueno-graf")); quitaMarca($("#sueno-deuda"));
+    $("#sueno-det").classList.remove("on"); return;
+  }
+  sueSel = i;
+  const deu = d.necesita ? Math.round((d.necesita - (d.sueno_h || 0)) * 60) : null;
+  let t = "<b>" + mayus(fechaLarga(d.f)) + "</b>";
+  t += d.sueno_h == null ? " · sin dato" : " · <b>" + hm(d.sueno_h) + "</b>";
+  if (d.score) t += " · score <b>" + d.score + "</b>";
+  if (d.prof != null || d.rem != null || d.ligero != null) {
+    const pct = (v) => (d.sueno_h ? " (" + Math.round(100 * v / d.sueno_h) + "%)" : "");
+    t += "<br>" +
+      (d.prof != null ? '<span style="color:#8a7de0">●</span> profundo <b>' + hm(d.prof) + "</b>" + pct(d.prof) : "") +
+      (d.rem != null ? ' · <span style="color:#8a6cf0">●</span> REM <b>' + hm(d.rem) + "</b>" + pct(d.rem) : "") +
+      (d.ligero != null ? ' · <span style="color:#7e8ea8">●</span> ligero <b>' + hm(d.ligero) + "</b>" + pct(d.ligero) : "");
+  }
+  if (deu != null)
+    t += "<br>deuda <b>" + Math.abs(deu) + "′</b> " + (deu > 0 ? "de menos" : "de más") +
+      " · necesitaba <b>" + hm(d.necesita) + "</b>";
+  t += " · siesta <b>" + (d.siesta || 0) + "′</b>";
+  if (d.acuesta || d.levanta)
+    t += "<br>acostarse <b>" + (d.acuesta || "—") + "</b> · levantarse <b>" + (d.levanta || "—") + "</b>";
+  $("#sueno-det").innerHTML = t;
+  $("#sueno-det").classList.add("on");
+  marcaApilado($("#sueno-graf"), i);
+  marca($("#sueno-deuda"), i);
+}
+window.selSueno = selSueno;
 
 /* ---------------- vitales con media 30 d ---------------- */
+let vitDias = [], vitMed = {}, vitSel = null;
 function pintaVitales() {
-  const ds = (D.dias || []).slice(-30);
-  const pinta = (sel, campo, color, dec) => {
-    const v = ds.map((x) => x[campo]).filter((x) => x != null);
+  vitDias = (D.dias || []).slice(-30);
+  const pinta = (sel, campo, color) => {
+    const v = vitDias.map((x) => x[campo]).filter((x) => x != null);
     const med = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-    grafLinea($(sel), ds.map((x) => ({ y: x[campo], lab: fecha(x.f) })),
-      { alto: 74, color: color, media: med, sinEtiquetas: true });
+    vitMed[campo] = med;
+    grafLinea($(sel), vitDias.map((x) => ({ y: x[campo], lab: fecha(x.f) })),
+      { alto: 74, color: color, media: med, sinEtiquetas: true, click: selVital });
     return med;
   };
   const mh = pinta("#vit-hrv", "hrv", "var(--azul)");
@@ -859,34 +969,109 @@ function pintaVitales() {
   pie("#vit-hrv", d.hrv == null ? "—" : d.hrv, mh);
   pie("#vit-fcr", d.fcr == null ? "—" : d.fcr, mf);
   pie("#vit-resp", n1(d.resp), mr);
+  $("#vit-det").classList.remove("on");
+  if (vitSel != null) { const k = vitSel; vitSel = null; if (k < vitDias.length) selVital(k); }
 }
+function selVital(i) {
+  const d = vitDias[i]; if (!d) return;
+  if (vitSel === i) {
+    vitSel = null; ["#vit-hrv", "#vit-fcr", "#vit-resp"].forEach((s) => quitaMarca($(s)));
+    $("#vit-det").classList.remove("on"); return;
+  }
+  vitSel = i;
+  const fila = (et, v, campo, dec) => {
+    const med = vitMed[campo];
+    return "<span>" + et + " " + (v == null ? "<b>sin dato</b>" : "<b>" + (dec ? n1(v) : v) + "</b>") +
+      (med != null ? " · media " + (dec ? n1(med) : Math.round(med)) + (v != null
+        ? " (" + (v >= med ? "+" : "−") + (dec ? n1(Math.abs(v - med)) : Math.round(Math.abs(v - med))) + ")" : "") : "") +
+      "</span>";
+  };
+  $("#vit-det").innerHTML = "<b>" + mayus(fechaLarga(d.f)) + "</b>" +
+    "<br>" + [fila("HRV", d.hrv, "hrv", false), fila("FC reposo", d.fcr, "fcr", false),
+               fila("respiración", d.resp, "resp", true)].join("<br>") +
+    "<br>batería <b>" + (d.bb == null ? "—" : d.bb) + "</b> · sueño <b>" + hm(d.sueno_h) + "</b>";
+  $("#vit-det").classList.add("on");
+  marca($("#vit-hrv"), i); marca($("#vit-fcr"), i); marca($("#vit-resp"), i);
+}
+window.selVital = selVital;
 
 /* ---------------- composición en serie ---------------- */
+let compPts = [], compSel = null;
 function pintaComposicion() {
-  const ps = (D.peso || []).filter((p) => p.kg != null);
+  compPts = (D.peso || []).filter((p) => p.kg != null);
   const serie = (sel, campo, col, tit, unidad) => {
-    const v = ps.filter((p) => p[campo] != null);
-    if (!v.length) { $(sel).innerHTML = '<div class="dos"><span>sin dato</span></div>'; $("#" + sel.slice(1) + "-t").textContent = tit; return; }
-    const ult = v[v.length - 1][campo];
-    grafLinea($(sel), v.map((p) => ({ y: p[campo], lab: fecha(p.f) })), { alto: 70, color: col });
+    const con = compPts.filter((p) => p[campo] != null);
+    if (!con.length) { $(sel).innerHTML = '<div class="dos"><span>sin dato</span></div>'; $("#" + sel.slice(1) + "-t").textContent = tit; return; }
+    const ult = con[con.length - 1][campo];
+    grafLinea($(sel), compPts.map((p) => ({ y: p[campo], lab: fecha(p.f) })),
+      { alto: 70, color: col, click: selComp });
     $("#" + sel.slice(1) + "-t").innerHTML = tit + " · <b>" + n1(ult) + " " + unidad + "</b>";
   };
   serie("#comp-grasa", "grasa_kg", "var(--ambar)", "Grasa", "kg");
   serie("#comp-musc", "musculo_kg", "var(--azul)", "Músculo", "kg");
   serie("#comp-agua", "agua_kg", "var(--verde)", "Agua", "kg");
   serie("#comp-visc", "visceral", "var(--rojo)", "Visceral", "grado");
+  $("#comp-det").classList.remove("on");
+  if (compSel != null) { const k = compSel; compSel = null; if (k < compPts.length) selComp(k); }
 }
+function selComp(i) {
+  const p = compPts[i]; if (!p) return;
+  if (compSel === i) {
+    compSel = null; ["#comp-grasa", "#comp-musc", "#comp-agua", "#comp-visc"].forEach((s) => quitaMarca($(s)));
+    $("#comp-det").classList.remove("on"); return;
+  }
+  compSel = i;
+  const ant = i > 0 ? compPts[i - 1] : null;
+  const dk = ant && p.kg != null && ant.kg != null ? p.kg - ant.kg : null;
+  let t = "<b>" + mayus(fechaLarga(p.f)) + "</b> · <b>" + n1(p.kg) + " kg</b>" +
+    (dk == null ? "" : " (" + (dk >= 0 ? "+" : "−") + n1(Math.abs(dk)) + " kg)");
+  if (p.grasa_pct == null && p.musculo_kg == null && p.agua_kg == null)
+    t += "<br>sin composición ese día (solo peso)";
+  else
+    t += (p.grasa_pct != null ? "<br>grasa <b>" + n1(p.grasa_pct) + " %</b> · <b>" + n1(p.grasa_kg) + " kg</b>" : "") +
+      (p.musculo_kg != null ? " · músculo <b>" + n1(p.musculo_kg) + " kg</b>" : "") +
+      (p.agua_kg != null ? "<br>agua <b>" + n1(p.agua_kg) + " kg</b>" : "") +
+      (p.visceral != null ? " · visceral <b>" + p.visceral + "</b>" : "") +
+      (p.tronco_grasa != null ? " · tronco <b>" + n1(p.tronco_grasa) + " kg</b>" : "");
+  $("#comp-det").innerHTML = t;
+  $("#comp-det").classList.add("on");
+  ["#comp-grasa", "#comp-musc", "#comp-agua", "#comp-visc"].forEach((s) => marca($(s), i));
+}
+window.selComp = selComp;
 
 /* ---------------- zonas de FC ---------------- */
+let zonDias = [], zonSel = null;
+const ZONAS = [["zone_zero_milli", "#39424f", "Z0"], ["zone_one_milli", "#2f6f8f", "Z1"],
+               ["zone_two_milli", "#1fbf6b", "Z2"], ["zone_three_milli", "#e0a83c", "Z3"],
+               ["zone_four_milli", "#e8564a", "Z4"], ["zone_five_milli", "#a3271f", "Z5"]];
 function pintaZonas() {
-  const ds = (D.dias || []).slice(-30);
-  const Z = [["zone_zero_milli", "#39424f"], ["zone_one_milli", "#2f6f8f"], ["zone_two_milli", "#1fbf6b"],
-             ["zone_three_milli", "#e0a83c"], ["zone_four_milli", "#e8564a"], ["zone_five_milli", "#a3271f"]];
-  grafApilado($("#zon-graf"), ds.map((d) => ({
+  zonDias = (D.dias || []).slice(-30);
+  grafApilado($("#zon-graf"), zonDias.map((d) => ({
     lab: fecha(d.f),
-    partes: Z.map(([k, c]) => ({ v: Math.round((d.zonas || {})[k] || 0), color: c })) })),
-    { alto: 130, paso: 30, formatoEje: (v) => v + "′" });
+    partes: ZONAS.map(([k, c]) => ({ v: Math.round((d.zonas || {})[k] || 0), color: c })) })),
+    { alto: 130, paso: 30, formatoEje: (v) => v + "′", click: selZona });
+  $("#zon-det").classList.remove("on");
+  if (zonSel != null) { const k = zonSel; zonSel = null; if (k < zonDias.length) selZona(k); }
 }
+function selZona(i) {
+  const d = zonDias[i]; if (!d) return;
+  if (zonSel === i) {
+    zonSel = null; quitaApilado($("#zon-graf")); $("#zon-det").classList.remove("on"); return;
+  }
+  zonSel = i;
+  const z = d.zonas || {};
+  const min = ZONAS.map(([k]) => Math.round(z[k] || 0));
+  const tot = min.reduce((a, b) => a + b, 0);
+  let t = "<b>" + mayus(fechaLarga(d.f)) + "</b> · <b>" + tot + "′</b> en zonas" +
+    (d.min ? " · sesiones " + Math.round(d.min) + "′" : "");
+  t += tot ? "<br>" + ZONAS.map(([k, c, n], j) =>
+    '<span style="color:' + c + '">●</span> ' + n + ' <b>' + min[j] + "′</b>").join(" · ")
+    : "<br>sin pulso ese día";
+  $("#zon-det").innerHTML = t;
+  $("#zon-det").classList.add("on");
+  marcaApilado($("#zon-graf"), i);
+}
+window.selZona = selZona;
 
 /* ---------------- arranque ---------------- */
 function pinta() { comSel = null; pintaHoy(); pintaPeso(); pintaEntreno(); pintaComida(); pintaHabitos(); }
