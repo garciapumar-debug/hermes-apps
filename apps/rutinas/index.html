@@ -252,7 +252,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2911-1958</i></div>
+      <div class="titulo">Rutinas <i class="ver">v2911-2047</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -628,23 +628,31 @@ function tonelajeDe(registro, modo){
 }
 function tonelaje(){ return tonelajeDe(st.reg); }
 
-/* La última vez de cada rutina: lo del registro y lo hecho en la app, lo que sea más nuevo */
+/* La última vez de cada rutina. Del registro manda el tiempo de Garmin; lo guardado en la app solo
+   sirve si es más nuevo. Y los kilos se calculan siempre del registro (Σ kg × repes), no del «vol»
+   que guardaron versiones anteriores de la app. */
 function ultimaDe(modo){
-  let u = (D.ultimas && D.ultimas[modo]) ? Object.assign({}, D.ultimas[modo]) : null;
+  const p = (D.ultimas && D.ultimas[modo]) ? Object.assign({}, D.ultimas[modo]) : null;
+  let local = null;
   (st.historial || []).forEach(f => {
     if (f.modo !== modo || !f.fecha) return;
-    if (!u || f.fecha >= u.fecha) {
-      u = {fecha: f.fecha, min: f.min,
-           kg: (modo === "MOV") ? null : (f.vol || tonelajeDe(f.reg, modo))};
-    }
+    if (local && f.fecha <= local.fecha) return;
+    local = {fecha: f.fecha, min: f.min,
+             kg: (modo === "MOV") ? null : (f.reg ? tonelajeDe(f.reg, modo) : f.vol)};
   });
-  return u;
+  if (!local) return p;
+  if (!p) return local;
+  if (local.fecha > p.fecha) return local;
+  if (local.fecha < p.fecha) return p;
+  /* el mismo día: minutos y kilos buenos son los del registro, que es el que tiene Garmin */
+  return {fecha: p.fecha, min: p.min || local.min, kg: p.kg || local.kg};
 }
 function haceDias(iso){
   if (!iso) return "";
   const [a, m, d] = String(iso).slice(0,10).split("-").map(Number);
   if (!a || !m || !d) return "";
-  const dias = Math.round((new Date() - new Date(a, m-1, d)) / 86400000);
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);          // se comparan días, no horas
+  const dias = Math.round((hoy - new Date(a, m-1, d)) / 86400000);
   if (dias <= 0) return "hoy";
   if (dias === 1) return "ayer";
   return "hace " + dias + " días";
@@ -1780,7 +1788,7 @@ document.addEventListener("visibilitychange", () => {
       (!$("p-mov").classList.contains("oculto") || !$("p-core").classList.contains("oculto"))) pidePantalla();
 });
 
-window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, pintaStats, abreStatsEj, abrirStats, pidePantalla, sueltaPantalla, pantallaEncendida: () => !!wl, tonelaje, refDe, pintaMes, pintaRecords, recordsDe, alternaPuntual, ultimaDe, D };
+window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, pintaStats, abreStatsEj, abrirStats, pidePantalla, sueltaPantalla, pantallaEncendida: () => !!wl, tonelaje, refDe, pintaMes, pintaRecords, recordsDe, alternaPuntual, ultimaDe, haceDias, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
