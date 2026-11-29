@@ -81,7 +81,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v2911-2345</div>
+<div id="marca" hidden>v2911-2354</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -168,8 +168,13 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
   <!-- ============================ HÁBITOS -->
   <section id="p-habitos" class="oculto">
     <div class="tarjeta">
-      <h2>Pasos · 5 semanas</h2>
-      <div class="rej7" id="pasos-rej"></div>
+      <h2>Pasos</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <button class="flecha" onclick="pasosMueve(-1)">‹</button>
+        <b id="pasos-tit" style="font-size:13px"></b>
+        <button class="flecha" onclick="pasosMueve(1)">›</button>
+      </div>
+      <div class="mes" id="pasos-rej"></div>
       <div class="det" id="pasos-det"></div>
       <div class="pie"><span id="pasos-med"></span><span id="pasos-top"></span></div>
     </div>
@@ -578,46 +583,60 @@ function colorPasos(v) {
   if (v < 14000) return "#33dd86";
   return "#7ff0b0";
 }
+function colorTxt(bg) {
+  /* número legible sobre cualquier verde: oscuro en fondos claros, claro en fondos oscuros */
+  const c = (bg || "#1a2029").replace("#", "");
+  const r = parseInt(c.substr(0, 2), 16), g = parseInt(c.substr(2, 2), 16), b = parseInt(c.substr(4, 2), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 135 ? "#08200f" : "#dfe7f0";
+}
+let mesPasos = null;
 function pintaPasos() {
+  const hoy = new Date(D.hoy + "T12:00:00");
+  if (!mesPasos) mesPasos = { a: hoy.getFullYear(), m: hoy.getMonth() };
+  const a = mesPasos.a, m = mesPasos.m;
+  $("#pasos-tit").textContent = mayus(new Date(a, m, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" }));
   const mapa = {};
   (D.dias || []).forEach((d) => { mapa[d.f] = d; });
-  const hoy = new Date(D.hoy + "T12:00:00");
-  const dow = (hoy.getDay() + 6) % 7;
-  const inicio = new Date(hoy); inicio.setDate(hoy.getDate() - dow - 28);
-  let h = '<div class="cab"></div>' + DIAS.map((x) => '<div class="cab">' + x + "</div>").join("");
-  let sum7 = [], sum30 = [];
-  for (let sem = 0; sem < 5; sem++) {
-    h += '<div class="cab" style="line-height:2">' + (sem + 1) + "</div>";
-    for (let dia = 0; dia < 7; dia++) {
-      const f = new Date(inicio); f.setDate(inicio.getDate() + sem * 7 + dia);
-      const k = iso(f), d = mapa[k], p = pasosDe(d);
-      const fut = k > D.hoy;
-      const esHoy = k === D.hoy;
-      const c = fut ? "#11151b" : colorPasos(p.v);
-      const txt = p.v ? (p.v / 1000).toFixed(p.v < 10000 ? 1 : 0).replace(".", ",") : "";
-      h += '<div class="heat' + (esHoy ? " hoy" : "") + '" data-f="' + k + '" style="background:' + c
-        + ';opacity:' + (p.f === "whoop" ? ".72" : "1") + '" title="' + k + '">' + txt + "</div>";
-      if (!fut && p.v) { sum7.push({ k: k, v: p.v }); }
-    }
+  const primero = new Date(a, m, 1), hueco = (primero.getDay() + 6) % 7, diasMes = new Date(a, m + 1, 0).getDate();
+  let h = "";
+  for (let i = 0; i < hueco; i++) h += "<div></div>";
+  for (let dia = 1; dia <= diasMes; dia++) {
+    const k = a + "-" + String(m + 1).padStart(2, "0") + "-" + String(dia).padStart(2, "0");
+    const d = mapa[k], p = pasosDe(d);
+    const fut = k > D.hoy, esHoy = k === D.hoy;
+    const bg = fut ? "#11151b" : colorPasos(p.v);
+    const col = fut ? "#2a3140" : colorTxt(bg);
+    const val = p.v ? (p.v / 1000).toFixed(1).replace(".", ",") + "k" : "";
+    h += '<div class="d' + (fut ? "" : " n") + (esHoy ? " hoy" : "") + '" data-f="' + k +
+      '" style="background:' + bg + ';color:' + col + (p.f === "whoop" ? ";border-style:dashed" : "") + '">' +
+      '<span class="nud" style="color:' + (fut ? "#2a3140" : col) + '">' + dia + "</span>" + val + "</div>";
   }
   $("#pasos-rej").innerHTML = h;
+
   const ult7 = (D.dias || []).slice(-7).map(pasosDe).filter((p) => p.v).map((p) => p.v);
   const ult30 = (D.dias || []).slice(-30).map(pasosDe).filter((p) => p.v).map((p) => p.v);
-  const med = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
+  const med = (v) => (v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null);
   $("#pasos-med").innerHTML = "media 7 d <b>" + n0(med(ult7)) + "</b> · 30 d <b>" + n0(med(ult30)) + "</b>";
   const todos = (D.dias || []).slice(-30).map((d) => ({ f: d.f, v: pasosDe(d).v })).filter((x) => x.v);
   if (todos.length) {
-    const top = todos.reduce((a, b) => (b.v > a.v ? b : a));
+    const top = todos.reduce((x, y) => (y.v > x.v ? y : x));
     $("#pasos-top").innerHTML = "mejor <b>" + n0(top.v) + "</b> · " + fecha(top.f);
   }
   $("#pasos-det").classList.remove("on");
-  $("#pasos-rej").querySelectorAll(".heat[data-f]").forEach((c) => c.addEventListener("click", () => {
+  $("#pasos-rej").querySelectorAll("[data-f]").forEach((c) => c.addEventListener("click", () => {
     const k = c.getAttribute("data-f"), d = mapa[k], p = pasosDe(d);
-    $("#pasos-det").innerHTML = "<b>" + mayus(fechaLarga(k)) + "</b> · " + (p.v ? "<b>" + n0(p.v) + " pasos</b>" +
-      (p.f === "whoop" ? " · WHOOP" : "") : "sin dato");
+    $("#pasos-det").innerHTML = "<b>" + mayus(fechaLarga(k)) + "</b> · " +
+      (p.v ? "<b>" + n0(p.v) + " pasos</b>" + (p.f === "whoop" ? " · WHOOP" : "") : "sin dato");
     $("#pasos-det").classList.add("on");
   }));
 }
+function pasosMueve(n) {
+  mesPasos.m += n;
+  if (mesPasos.m < 0) { mesPasos.m = 11; mesPasos.a--; }
+  if (mesPasos.m > 11) { mesPasos.m = 0; mesPasos.a++; }
+  pintaPasos();
+}
+window.pasosMueve = pasosMueve;
 
 function pintaMes() {
   const hoy = new Date(D.hoy + "T12:00:00");
