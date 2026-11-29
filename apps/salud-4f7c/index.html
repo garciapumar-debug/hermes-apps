@@ -65,7 +65,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v2911-2336</div>
+<div id="marca" hidden>v2911-2338</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -296,7 +296,7 @@ function grafBarras(caja, serie, opts) {
     const h = p.y ? Math.max(1.5, H2 * (p.y / tope)) : 0;
     if (h) s += '<rect class="pto" data-i="' + i + '" x="' + x.toFixed(1) + '" y="' + (mt + H2 - h).toFixed(1)
       + '" width="' + an.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.6" fill="' + (p.color || "var(--azul)")
-      + '" fill-opacity="' + (p.alfa == null ? 1 : p.alfa) + '"/>';
+      + '" data-alfa="' + (p.alfa == null ? 1 : p.alfa) + '" fill-opacity="' + (p.alfa == null ? 1 : p.alfa) + '"/>';
     else s += '<line x1="' + x.toFixed(1) + '" x2="' + (x + an).toFixed(1) + '" y1="' + (mt + H2)
       + '" y2="' + (mt + H2) + '" stroke="#2a3140"/>';
   });
@@ -309,6 +309,24 @@ function grafBarras(caja, serie, opts) {
   caja.innerHTML = s + "</svg>";
   if (opts.click)
     caja.querySelectorAll("[data-i]").forEach((el) => el.addEventListener("click", () => opts.click(+el.dataset.i)));
+}
+
+/* marca visual de la bolita o columna elegida (pedido suyo, 29/11/2026) */
+function marca(caja, idx) {
+  if (!caja) return;
+  caja.querySelectorAll("[data-i]").forEach(function (el) {
+    var on = +el.dataset.i === idx;
+    if (el.tagName === "circle") {
+      el.setAttribute("r", on ? 7.5 : 5);
+      el.setAttribute("stroke", on ? "#ffffff" : "#0e1014");
+      el.setAttribute("stroke-width", on ? 2.4 : 1.6);
+    } else {
+      el.setAttribute("stroke", on ? "#e9edf3" : "none");
+      el.setAttribute("stroke-width", on ? 1.8 : 0);
+      var a = parseFloat(el.getAttribute("data-alfa") || "1");
+      el.setAttribute("fill-opacity", on ? a : (a * 0.55).toFixed(2));
+    }
+  });
 }
 
 /* ---------------- HOY ---------------- */
@@ -382,6 +400,7 @@ function selPeso(i) {
     (p.musculo_kg != null ? " · músculo <b>" + n1(p.musculo_kg) + " kg</b>" : "") +
     (p.tronco_grasa != null ? " · tronco <b>" + n1(p.tronco_grasa) + " kg</b>" : "");
   $("#peso-det").classList.add("on");
+  marca($("#peso-graf"), i);
 }
 window.selPeso = selPeso;
 
@@ -428,6 +447,7 @@ function selEntreno(i) {
     (ses.length ? "<br>" + ses.map((s) => Math.round(s.m || 0) + "′ " + esc(mayus(s.d)) +
       (s.h ? " · " + s.h : "") + (s.k ? " · " + n0(s.k) + " kcal" : "")).join("<br>") : "");
   $("#ent-det").classList.add("on");
+  marca($("#ent-graf"), i);
 }
 window.selEntreno = selEntreno;
 
@@ -464,6 +484,7 @@ function pintaComida() {
 function selDia(f) { diaSel = f; pintaComida(); }
 function selComida(i) {
   const d = comDias[i]; if (!d) return;
+  marca($("#com-graf"), i); marca($("#com-prot"), i);
   if (D.comidas && D.comidas[d.f]) { selDia(d.f); return; }
   const aj = gastoAj(d);
   $("#com-dia-tit").textContent = mayus(fechaLarga(d.f));
