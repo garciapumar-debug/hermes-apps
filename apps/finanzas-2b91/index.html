@@ -38,6 +38,7 @@ main{padding:6px 12px 0}
   border-radius:12px;overflow:hidden;margin-top:12px}
 .rej div{background:#11151b;padding:9px 11px}
 .rej .et{font-size:10.5px;color:var(--gris);text-transform:uppercase;letter-spacing:.5px}
+.rej div.dest{background:#1b2432}
 .rej .va{font-size:15.5px;font-weight:650;margin-top:3px}
 .rej .pi{font-size:11px;color:var(--gris);margin-top:1px}
 .fila{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #1e242e}
@@ -114,7 +115,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
 <div class="tirar" id="tirar">suelta para actualizar</div>
 <header>
   <h1><i id="punto"></i>Finanzas</h1>
-  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v3011-0018</span></div>
+  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v3011-0025</span></div>
 </header>
 <div id="estado"></div>
 <main>
@@ -122,7 +123,6 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
     <div class="tarjeta">
       <h2>Total cartera</h2>
       <div class="grande" id="r-valor"></div>
-      <div class="mvar" id="r-dia"></div>
       <div class="rej" id="r-metr"></div>
     </div>
     <div class="tarjeta" id="r-activos"></div>
@@ -135,6 +135,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
       <button data-m="eur">euros</button><button data-m="pct">rentabilidad</button>
     </div>
     <div class="tarjeta">
+      <div class="evhoy" id="e-hoy"></div>
       <div id="e-graf"></div>
       <div class="det" id="e-det"></div>
     </div>
@@ -240,6 +241,7 @@ function graf(caja, pts, opts) {
   if (!ys.length) { caja.innerHTML = '<div class="vacio">sin datos</div>'; return; }
   let lo = Math.min(...ys), hi = Math.max(...ys);
   const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+  if (Math.min(...ys) >= 0) lo = 0;          // sin «−0 €» en el eje cuando todo es positivo
   const X = (i) => ml + i * (W - ml - mr) / (pts.length - 1);
   const Y = (v) => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
   const color = opts.color || "#4b8ef7";
@@ -351,13 +353,14 @@ function pintaResumen() {
   $("#punto").style.background = D.abierto ? "#2E9E4F" : "#98A2B3";
   $("#marca").textContent = D.generado + " · " + VER;
   $("#r-valor").textContent = eur(t.v);
-  const d = t.m.dia;
-  $("#r-dia").innerHTML = '<span class="' + cls(d[1]) + '">' + eurS(d[0]) + " · " + pct(d[1]) + ' hoy</span>';
-  const metr = [["Histórico", "hist"], ["YTD", "ytd"], ["Mes", "mes"], ["Semana", "sem"]];
-  $("#r-metr").innerHTML = metr.map(([et, k]) => {
+  const metr = [["Día", "dia", 1], ["Semana", "sem"], ["Mes", "mes"], ["YTD", "ytd"],
+                ["Histórico", "hist"], ["Aportado", null]];
+  $("#r-metr").innerHTML = metr.map(([et, k, dest]) => {
+    if (k == null) return '<div><div class="et">' + et + '</div><div class="va">' + eur0(t.ap)
+      + '</div><div class="pi">invertido</div></div>';
     const m = t.m[k];
-    return '<div><div class="et">' + et + '</div><div class="va ' + cls(m[1]) + '">' + eurS(m[0])
-      + '</div><div class="pi">' + pct(m[1]) + "</div></div>";
+    return '<div' + (dest ? ' class="dest"' : "") + '><div class="et">' + et + '</div><div class="va ' + cls(m[1]) + '">'
+      + eurS(m[0]) + '</div><div class="pi">' + pct(m[1]) + "</div></div>";
   }).join("");
 
   $("#r-activos").innerHTML = '<h2>Posiciones</h2>' + D.activos.map((a, i) => {
@@ -423,12 +426,19 @@ function pintaEvolucion() {
 
   const a = activo(evActivo), s = serieRango(evActivo);
   $("#e-det").classList.remove("on");
+  const diaA = a.m ? a.m.dia : [null, null];
+  $("#e-hoy").innerHTML = '<span class="grande" style="font-size:22px">' + eur(a.v) + "</span>"
+    + '<span class="mvar ' + cls(diaA[1]) + '">' + eurS(diaA[0]) + " · " + pct(diaA[1]) + " hoy</span>";
   if (s.length < 2) {
     $("#e-graf").innerHTML = '<div class="vacio">sin datos en este rango</div>';
     $("#e-kpis").innerHTML = "";
     return;
   }
-  const pts = s.map((x) => ({ y: evModo === "eur" ? x[1] : x[3], lab: fecha(x[0]) }));
+  // En % se mide la rentabilidad de su dinero EN LA VENTANA (rebasada al principio del rango),
+  // no la acumulada desde su primera compra: si no, no cambiaba al mover el rango.
+  const basePct = s[0][2] ? s[0][1] / s[0][2] : null;
+  const valPct = (x) => x[2] == null ? x[3] : (basePct ? ((x[1] / x[2]) / basePct - 1) * 100 : null);
+  const pts = s.map((x) => ({ y: evModo === "eur" ? x[1] : valPct(x), lab: fecha(x[0]) }));
   const linea = evModo === "eur" ? s.map((x) => ({ y: x[2] })) : null;
   const eje = evModo === "eur" ? eur0 : (v) => Math.round(v) + " %";
   graf($("#e-graf"), pts, {
@@ -446,19 +456,21 @@ function pintaEvolucion() {
     },
   });
   const ini = s[0], fin = s[s.length - 1];
-  const dv = fin[1] - ini[1], dp = ini[1] ? dv / ini[1] * 100 : null;
+  const hist = (x) => x[2] == null ? null : x[1] - x[2];
+  const gh = (hist(ini) != null && hist(fin) != null) ? hist(fin) - hist(ini) : null;
+  const pctRango = (gh != null && fin[2]) ? gh / fin[2] * 100 : null;
   const max = Math.max(...s.map((x) => x[1])), min = Math.min(...s.map((x) => x[1]));
-  const tercero = fin[2] == null
-    ? ["Rentab. desde", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>", fecha(ini[0])]
-    : ["Rentab. dinero", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>", "aportado " + eur0(fin[2])];
-  const primero = fin[2] == null
-    ? ["Ahora", eur0(fin[1]), fecha(fin[0])]
-    : ["En el rango", '<span class="' + cls(dv) + '">' + eurS(dv) + "</span>", pct(dp)];
-  $("#e-kpis").innerHTML = [
-    primero,
-    ["Máximo", eur0(max), fecha(s[s.findIndex((x) => x[1] === max)][0])],
-    tercero,
-  ].map(([et, va, pi]) => '<div class="kpi"><div class="et">' + et + '</div><div class="va">' + va + '</div><div class="pi">' + pi + "</div></div>").join("");
+  const kpis = fin[2] == null
+    ? [["Ahora", eur0(fin[1]), fecha(fin[0])],
+       ["Máximo", eur0(max), fecha(s[s.findIndex((x) => x[1] === max)][0])],
+       ["Rentab. desde", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>", fecha(ini[0])]]
+    : [["Ganancia en el rango", '<span class="' + cls(gh) + '">' + eurS(gh) + "</span>",
+        pct(pctRango) + " s/ " + eur0(fin[2])],
+       ["Máximo", eur0(max), fecha(s[s.findIndex((x) => x[1] === max)][0])],
+       ["Tu rentabilidad", '<span class="' + cls(fin[3]) + '">' + pct(fin[3]) + "</span>",
+        "histórico " + eurS(hist(fin))]];
+  $("#e-kpis").innerHTML = kpis
+    .map(([et, va, pi]) => '<div class="kpi"><div class="et">' + et + '</div><div class="va">' + va + '</div><div class="pi">' + pi + "</div></div>").join("");
 }
 
 /* ---------------- aportado ---------------- */
