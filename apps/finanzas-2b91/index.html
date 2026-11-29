@@ -114,7 +114,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
 <div class="tirar" id="tirar">suelta para actualizar</div>
 <header>
   <h1><i id="punto"></i>Finanzas</h1>
-  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v2911-2358</span></div>
+  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v2911-2359</span></div>
 </header>
 <div id="estado"></div>
 <main>
@@ -401,10 +401,16 @@ function pintaEvolucion() {
   $("#e-chips").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { evActivo = b.dataset.a; pintaEvolucion(); }));
   $("#e-rangos").innerHTML = ["1M", "3M", "6M", "1A", "todo"].map((r) =>
     '<button data-r="' + r + '"' + (r === evRango ? ' class="on"' : "") + ">" + (r === "todo" ? "Todo" : r) + "</button>").join("");
-  $("#e-rangos").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { evRango = b.dataset.r; pintaEvolucion(); }));
+  $("#e-rangos").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    evRango = b.dataset.r;
+    if (evRango === "todo") evModo = "eur";   // las fotos mensuales no llevan aportado: solo euros
+    pintaEvolucion();
+  }));
   $("#e-modo").querySelectorAll("button").forEach((b) => {
+    const prohibido = evRango === "todo" && b.dataset.m === "pct";
     b.classList.toggle("on", b.dataset.m === evModo);
-    b.onclick = () => { evModo = b.dataset.m; pintaEvolucion(); };
+    b.style.opacity = prohibido ? ".35" : "1";
+    b.onclick = () => { if (prohibido) return; evModo = b.dataset.m; pintaEvolucion(); };
   });
 
   const a = activo(evActivo), s = serieRango(evActivo);
