@@ -1,5 +1,5 @@
 /* Salud · caché offline. Lo reescribe app_publica.py en cada publicación. */
-const CACHE = "app_salud-002c4281ce";
+const CACHE = "app_salud-38c99d8c65";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-96.png", "./icon-144.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
