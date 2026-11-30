@@ -137,6 +137,10 @@
   .btn.principal{background:var(--acento); color:#06281a; border-color:transparent;}
   .btn.rojo{color:var(--rojo); border-color:#5a2b2b;}
   .fila-botones{display:flex; gap:8px; flex-wrap:wrap;}
+  /* empezar / pausar: arriba y a lo ancho. Entrar en una rutina NO arranca el reloj */
+  .btn-empezar{width:100%; padding:15px 12px; border-radius:14px; font-size:16.5px; font-weight:800; letter-spacing:.4px;
+    background:var(--acento); color:#06281a; border:1px solid transparent;}
+  .btn-empezar.corriendo{background:var(--panel2); color:var(--texto); border-color:var(--linea); font-weight:700;}
 
   /* estadísticas */
   .tabs{display:flex; gap:8px;}
@@ -252,7 +256,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v2911-2047</i></div>
+      <div class="titulo">Rutinas <i class="ver">v3011-0959</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -281,6 +285,7 @@
       <button class="mini" id="s-salir">salir</button>
     </div>
   </div>
+  <button class="btn-empezar" id="s-play">Empezar</button>
   <div class="progress"><i id="s-prog"></i></div>
   <div id="s-bloques" style="display:flex;flex-direction:column;gap:12px"></div>
 </section>
@@ -297,6 +302,7 @@
       <button class="mini" id="c-salir">salir</button>
     </div>
   </div>
+  <button class="btn-empezar" id="c-play">Empezar</button>
   <div class="vuelta" id="c-vuelta"></div>
   <div id="c-lista" style="display:flex;flex-direction:column;gap:10px"></div>
 </section>
@@ -310,6 +316,7 @@
       <button class="mini" id="m-salir">salir</button>
     </div>
   </div>
+  <button class="btn-empezar" id="m-play">Empezar</button>
   <div class="progress"><i id="m-prog"></i></div>
   <div class="mov-cuerpo">
     <img class="mov-ico" id="m-ico" alt="">
@@ -326,7 +333,6 @@
       </div>
       <div class="fila-botones">
         <button class="btn" id="m-atras">‹ Atrás</button>
-        <button class="btn principal" id="m-play">Pausa</button>
         <button class="btn" id="m-adelante">Siguiente ›</button>
       </div>
     </div>
@@ -485,6 +491,7 @@ const HOY = () => { const d = new Date(); return d.getFullYear() + "-" + String(
 const st = cargar() || {
   ajustes: {sonido:true, vibra:true, tema:"oscuro", descanso:90, plancha:45},
   modo:null, ini:0, fin:null, cursor:-1, reg:{}, abiertas:{}, acum:0, iniFecha:null, porDia:{}, t0:0,
+  enMarcha:false,
   core:{vuelta:1}, mov:{i:0, resto:0, corriendo:false},
   descanso:{activo:false, fin:0, dur:0}, rpe:null, historial:[]
 };
@@ -492,7 +499,8 @@ st.ajustes = Object.assign({sonido:true, vibra:true, tema:"oscuro", descanso:90,
 st.abiertas = st.abiertas || {};
 st.acum = st.acum || 0;
 st.porDia = st.porDia || {};
-st.t0 = 0;                       // el reloj por día solo corre con la sesión abierta y en pantalla
+st.enMarcha = false;             // entrar en una rutina NO arranca la sesión: la arranca el botón
+st.t0 = 0;                       // el reloj por día solo corre con la sesión abierta, en marcha y en pantalla
 
 function cargar(){ try{ const t = localStorage.getItem(CLAVE); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
 
@@ -512,19 +520,52 @@ function restaura(s){
   st.descanso = s.descanso ? JSON.parse(JSON.stringify(s.descanso)) : {activo:false, fin:0, dur:0};
   if (s.core) st.core = s.core;
   if (s.mov){ st.mov = JSON.parse(JSON.stringify(s.mov)); st.mov.corriendo = false; st.mov.t0 = null; }
-  st.t0 = Date.now();
+  st.enMarcha = false; st.t0 = 0;             // se retoma parada: la arranca él con el botón
 }
 function sueltaActiva(){
   st.modo = null; st.fin = null; st.reg = {}; st.cursor = -1; st.rpe = null;
   st.acum = 0; st.iniFecha = null; st.cuenta = null; st.porDia = {}; st.t0 = 0;
+  st.enMarcha = false;
   st.descanso = {activo:false, fin:0, dur:0};
 }
-/* minutos de cada día: se suma el rato entre acciones, con la fecha local de Madrid */
+/* minutos de cada día: se suma el rato entre acciones, con la fecha local de Madrid,
+   y solo mientras la sesión está en marcha (pausa = reloj parado) */
 function marcaReloj(){
-  if (!(st.modo && !st.fin)){ st.t0 = 0; return; }
+  if (!(st.modo && !st.fin && st.enMarcha)){ st.t0 = 0; return; }
   const ahora = Date.now();
   if (st.t0 > 0){ const d = HOY(); st.porDia[d] = (st.porDia[d] || 0) + Math.max(0, ahora - st.t0); }
   st.t0 = ahora;
+}
+/* lo que marca el reloj: todo lo acumulado más el tramo que esté corriendo */
+function transcurridoMs(){
+  let ms = 0;
+  Object.keys(st.porDia || {}).forEach(k => { ms += (st.porDia[k] || 0); });
+  if (st.enMarcha && st.t0 > 0) ms += Math.max(0, Date.now() - st.t0);
+  return ms;
+}
+/* el botón de arriba: Empezar → Pausar → Seguir */
+function pintaMarcha(){
+  const ms = transcurridoMs();
+  const txt = st.enMarcha ? "Pausar" : (ms > 1500 ? "Seguir" : "Empezar");
+  ["s-play","c-play","m-play"].forEach(id => {
+    const b = $(id); if (!b) return;
+    b.textContent = txt; b.classList.toggle("corriendo", !!st.enMarcha);
+  });
+}
+function alternaMarcha(){
+  if (st.enMarcha){                     // pausar: cierra el tramo antes de apagar la bandera
+    marcaReloj();
+    st.enMarcha = false; st.t0 = 0;
+    if (st.mov) st.mov.corriendo = false;
+  } else {                              // empezar o seguir
+    st.enMarcha = true; st.t0 = Date.now();
+    if (st.mov){ st.mov.corriendo = true; st.mov.t0 = Date.now(); }
+  }
+  guardar(); pintaMarcha();
+  if (st.modo==="A"||st.modo==="B") pintaSesion();
+  else if (st.modo==="CORE") pintaCore();
+  else if (st.modo==="MOV") pintaMov();
+  suena(1, st.enMarcha ? 880 : 520, 0.08);
 }
 function guardar(){
   try{
@@ -798,7 +839,8 @@ function empieza(modo){
   }
   if (st.modo && !st.fin) guardar();                            // la otra se queda en la lista
   st.modo = modo; st.ini = Date.now(); st.fin = null; st.rpe = null;
-  st.acum = 0; st.iniFecha = HOY(); st.porDia = {}; st.t0 = Date.now();
+  st.acum = 0; st.iniFecha = HOY(); st.porDia = {}; st.t0 = 0;
+  st.enMarcha = false;                                          // se entra parada: arranca el botón
   st.reg = {}; st.cursor = -1; st.descanso = {activo:false,fin:0,dur:0};
   if (modo==="A"||modo==="B"){
     D.rutinas[modo].bloques.forEach(b => b.ej.forEach(e => {
@@ -809,14 +851,15 @@ function empieza(modo){
     st.core = {vuelta:1};
     D.rutinas.CORE.ej.forEach(e => { st.reg[e.id] = {s: [0,1].map(()=>({kg:null, seg:null, hecho:false}))}; });
   }
-  if (modo==="MOV"){ st.mov = {i:0, resto: D.rutinas.MOV.ej[0].s, corriendo:true, ultimoSeg:-1}; }
+  if (modo==="MOV"){ st.mov = {i:0, resto: D.rutinas.MOV.ej[0].s, corriendo:false, ultimoSeg:-1}; }
   guardar(); abreModo(modo);
 }
 function abreModo(modo){
-  if (st.modo && !st.fin) st.t0 = Date.now();     // el reloj del día arranca al abrir la sesión
+  if (st.modo && !st.fin && st.enMarcha) st.t0 = Date.now();     // el reloj corre solo si ya se arrancó
   if (modo==="A"||modo==="B"){ ver("p-sesion"); pintaSesion(); }
   else if (modo==="CORE"){ ver("p-core"); pintaCore(); }
   else { ver("p-mov"); pintaMov(); }
+  pintaMarcha();
   refrescaDescanso();
 }
 
@@ -934,7 +977,8 @@ function pintaSesion(){
   Object.values(st.reg).forEach(x => x.s.forEach(s => { total++; if (s.hecho) hechas++; }));
   $("s-detalle").textContent = fmtMiles(tonelaje()) + " kg · " + hechas + "/" + total + " series";
   $("s-prog").style.width = (total ? (hechas/total*100) : 0) + "%";
-  $("s-reloj").textContent = mmss((Date.now()-st.ini)/1000);
+  pintaMarcha();
+  $("s-reloj").textContent = mmss(transcurridoMs()/1000);
 
   const cont = $("s-bloques"); cont.innerHTML = "";
   r.bloques.forEach(b => {
@@ -1019,7 +1063,8 @@ function rapido(e, i){
 function pintaCore(){
   const r = D.rutinas.CORE;
   $("c-detalle").textContent = "vuelta " + st.core.vuelta + " de " + r.vueltas;
-  $("c-reloj").textContent = mmss((Date.now()-st.ini)/1000);
+  pintaMarcha();
+  $("c-reloj").textContent = mmss(transcurridoMs()/1000);
   $("c-vuelta").innerHTML = [1,2].map(v=>"<span class='punto" + (v<=st.core.vuelta?" on":"") + "'></span>").join("") +
     "<span style='margin-left:6px'>" + (st.core.vuelta<2 ? "quedan " + (2-st.core.vuelta+1) + " ejercicios para la vuelta 2" : "última vuelta") + "</span>";
   const cont = $("c-lista"); cont.innerHTML = "";
@@ -1116,7 +1161,7 @@ function pintaMov(){
   else { sico.removeAttribute("src"); sico.style.display = "none"; }
   const total = E.reduce((a,x)=>a+x.s,0), hecho = E.slice(0,i).reduce((a,x)=>a+x.s,0) + (e.s - st.mov.resto);
   $("m-resto").textContent = mmss(total - hecho);
-  $("m-play").textContent = st.mov.corriendo ? "Pausa" : "Seguir";
+  pintaMarcha();
 }
 function movIr(n){
   const E = D.rutinas.MOV.ej;
@@ -1214,15 +1259,14 @@ function termina(){
   marcaReloj();                                   // cierra el último tramo del reloj
   st.fin = Date.now();
   const ms = Object.keys(st.porDia || {}).reduce((a, f) => a + (st.porDia[f] || 0), 0);
-  const dur = ms ? Math.round(ms / 60000)
-                 : Math.round(((st.acum || 0) + (st.fin - st.ini)) / 60000);
+  const dur = Math.round((ms || (st.acum || 0)) / 60000);      // sin empezar la sesión, 0 min
   const fila = {id: Date.now(), fecha: HOY(), modo: st.modo, min: dur, rpe: st.rpe, vol: tonelaje(),
                 porDia: JSON.parse(JSON.stringify(st.porDia || {})),
                 reg: JSON.parse(JSON.stringify(st.reg)), texto: resumenTexto()};
   st.historial.unshift(fila);
   if (st.historial.length > 40) st.historial.pop();
   if (st.abiertas) delete st.abiertas[st.modo];      // ya no queda a medias
-  st.t0 = 0;
+  st.t0 = 0; st.enMarcha = false;
   guardar();
   $("f-titulo").textContent = "Sesión " + fila.modo + " · " + dur + " min";
   $("f-detalle").textContent = "Copia el resumen y pégamelo en el chat.";
@@ -1338,11 +1382,11 @@ function pintaBarras(){
 
 /* ---------- tick ---------- */
 function tick(){
-  if (st.modo==="A"||st.modo==="B"){ if (!$("p-sesion").classList.contains("oculto")) $("s-reloj").textContent = mmss((Date.now()-st.ini)/1000); }
-  if (st.modo==="CORE"){ if (!$("p-core").classList.contains("oculto")) { $("c-reloj").textContent = mmss((Date.now()-st.ini)/1000); tickCuenta(); } }
+  if (st.modo==="A"||st.modo==="B"){ if (!$("p-sesion").classList.contains("oculto")) $("s-reloj").textContent = mmss(transcurridoMs()/1000); }
+  if (st.modo==="CORE"){ if (!$("p-core").classList.contains("oculto")) { $("c-reloj").textContent = mmss(transcurridoMs()/1000); tickCuenta(); } }
   if (st.modo==="MOV" && !$("p-mov").classList.contains("oculto")){
     const m = st.mov;
-    if (m.corriendo){
+    if (m.corriendo && st.enMarcha){
       if (!m.t0){ m.t0 = Date.now(); }
       const fin = m.t0 + m.resto*1000;
       const quedan = (fin - Date.now())/1000;
@@ -1373,7 +1417,7 @@ $("salir-continuar").onclick = ()=>{ $("velo-salir").classList.add("oculto"); };
 $("salir-pausar").onclick = ()=>{          /* sale y se puede retomar */
   $("velo-salir").classList.add("oculto");
   if (st.mov) st.mov.corriendo = false;
-  guardar(); st.t0 = 0;
+  guardar(); st.t0 = 0; st.enMarcha = false;
   ver("p-portada"); pintaPortada();
 };
 $("salir-copiar").onclick = async ()=>{    /* el parte de hoy, sin cerrar la sesión ni el menú */
@@ -1395,7 +1439,9 @@ $("salir-borrar").onclick = ()=>{          /* no queda nada de esa sesión */
   sueltaActiva();
   guardar(); ver("p-portada"); pintaPortada();
 };
-$("m-play").onclick = ()=>{ st.mov.corriendo = !st.mov.corriendo; st.mov.t0 = Date.now(); guardar(); pintaMov(); };
+$("s-play").onclick = alternaMarcha;
+$("c-play").onclick = alternaMarcha;
+$("m-play").onclick = alternaMarcha;
 $("m-atras").onclick = ()=> movIr(st.mov.i-1);
 $("m-adelante").onclick = ()=> movIr(st.mov.i+1);
 $("d-mas").onclick = ()=>{ if (st.descanso.activo){ st.descanso.fin += 30000; guardar(); refrescaDescanso(); } };
@@ -1788,7 +1834,7 @@ document.addEventListener("visibilitychange", () => {
       (!$("p-mov").classList.contains("oculto") || !$("p-core").classList.contains("oculto"))) pidePantalla();
 });
 
-window.__app = { st, tick, empieza, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, pintaStats, abreStatsEj, abrirStats, pidePantalla, sueltaPantalla, pantallaEncendida: () => !!wl, tonelaje, refDe, pintaMes, pintaRecords, recordsDe, alternaPuntual, ultimaDe, haceDias, D };
+window.__app = { st, tick, empieza, alternaMarcha, pintaMarcha, transcurridoMs, termina, mezclaRegistro, empiezaCuenta, pararCuenta, pintaCore, pintaHistorial, abreGuardada, refrasea, resumenTexto, parteDeHoy, abreTeclado, tecla, teclado, pintaSesion, pintaCore, pintaMov, movIr, empiezaDescanso, refrescaDescanso, guardar, pintaPortada, continuarAbierta, terminaAbierta, borraAbierta, restaura, instantanea, sueltaActiva, pintaStats, abreStatsEj, abrirStats, pidePantalla, sueltaPantalla, pantallaEncendida: () => !!wl, tonelaje, refDe, pintaMes, pintaRecords, recordsDe, alternaPuntual, ultimaDe, haceDias, D };
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
