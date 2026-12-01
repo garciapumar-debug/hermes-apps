@@ -1,5 +1,5 @@
 /* Salud · caché offline. Lo reescribe app_publica.py en cada publicación. */
-const CACHE = "app_salud-fa2c99ca28";
+const CACHE = "app_salud-e693071b27";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-96.png", "./icon-144.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -14,6 +14,13 @@ self.addEventListener("fetch", (e) => {
   const esHTML = e.request.mode === "navigate" || (e.request.headers.get("accept") || "").includes("text/html")
     || e.request.url.indexOf("index.html") !== -1;
   const esDatos = e.request.url.indexOf("datos.json") !== -1;
+  const esVersion = e.request.url.indexOf("version.json") !== -1;
+  if (esVersion) {
+    /* el aviso de versión no se cachea NUNCA: si se queda pegado, la app deja de enterarse */
+    e.respondWith(fetch(e.request, { cache: "no-store" })
+      .catch(() => new Response('{"ver":""}', { headers: { "content-type": "application/json" } })));
+    return;
+  }
   if (esHTML || esDatos) {
     /* red primero: una versión nueva entra a la primera; sin red, la copia guardada.
        Cada uno se guarda en SU clave: antes datos.json se guardaba como ./index.html
