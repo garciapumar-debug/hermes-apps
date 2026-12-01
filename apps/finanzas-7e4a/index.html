@@ -115,7 +115,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;st
 <div class="tirar" id="tirar">suelta para actualizar</div>
 <header>
   <h1><i id="punto"></i>Finanzas</h1>
-  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v0212-0011</span></div>
+  <div class="sub"><span id="mercado"></span><span class="der" id="marca">v0212-0015</span></div>
 </header>
 <div id="estado"></div>
 <main>
@@ -393,8 +393,10 @@ function pintaResumen() {
 
 /* ---------------- evolución (máquina de estados) ---------------- */
 const EV = { activo: "total", rango: "1A", modo: "eur" };
-const RANGOS = ["1D", "1M", "3M", "6M", "1A", "todo"];
+const RANGOS = ["1D", "1M", "3M", "6M", "YTD", "1A", "todo"];
 const CORTES = { "1M": 30, "3M": 91, "6M": 182, "1A": 366 };
+const inicioAnio = () => new Date().getFullYear() + "-01-01";
+const limite = (r) => (r === "YTD" ? inicioAnio() : haceDias(CORTES[r]));
 
 function serieRango(nombre) {
   const a = activo(nombre);
@@ -426,9 +428,7 @@ function serieRango(nombre) {
     }
     return serie;
   }
-  const dias = CORTES[EV.rango];
-  const lim = haceDias(dias);
-  return (a.s || []).filter((x) => x[0] >= lim);
+  return (a.s || []).filter((x) => x[0] >= limite(EV.rango));
 }
 
 function seriePrecio(nombre) {
@@ -436,7 +436,7 @@ function seriePrecio(nombre) {
   if (!a) return [];
   if (EV.rango === "1D") return (a.i || []).slice();
   if (EV.rango === "todo") return [];
-  const lim = haceDias(CORTES[EV.rango]);
+  const lim = limite(EV.rango);
   return (a.pr || []).filter((x) => x[0] >= lim);
 }
 
