@@ -260,7 +260,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v0112-1607</i></div>
+      <div class="titulo">Rutinas <i class="ver">v0112-1905</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -582,6 +582,11 @@ function guardar(){
   }catch(e){}
 }
 if (st.modo && !st.fin && !st.abiertas[st.modo]) st.abiertas[st.modo] = instantanea();
+/* El móvil puede matar la pestaña en segundo plano (ahorro de batería): se guarda al ocultarla y se pide
+   almacenamiento persistente para que el navegador no borre el estado por falta de espacio. */
+window.addEventListener("pagehide", () => { try { guardar(); } catch(e){} });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { try { guardar(); } catch(e){} } });
+if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(()=>{}); } catch(e){} }
 
 /* ---------- sonido ---------- */
 let audio = null;
