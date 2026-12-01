@@ -71,6 +71,11 @@
   .dia .mk{font-size:9.5px; font-weight:800;}
   .dia .mk.a{color:#3ecf8e;} .dia .mk.b{color:#5aa8e0;} .dia .mk.c{color:#d8b45c;} .dia .mk.m{color:#a79cf0;}
   .leyenda{display:flex; gap:11px; margin-top:9px; font-size:10.5px; color:var(--suave); flex-wrap:wrap;}
+  .leyenda .cuad{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:middle;}
+  /* las letras de las leyendas también con su color (en el calendario iban dentro de .dia) */
+  .leyenda .mk{align-self:center;}
+  .leyenda .mk.a{color:var(--acento);} .leyenda .mk.b{color:var(--azul);}
+  .leyenda .mk.c{color:#d8b45c;} .leyenda .mk.m{color:#a79cf0;}
   /* récords */
   .rec{background:var(--panel); border:1px solid var(--linea); border-radius:13px; padding:9px 12px;
     display:flex; align-items:baseline; gap:9px;}
@@ -280,7 +285,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v0112-2328</i></div>
+      <div class="titulo">Rutinas <i class="ver">v0112-2334</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -1593,9 +1598,11 @@ function pintaResumen(cont){
         return "<div class='sem'><div class='sem-pila' title='" + tot + " sesiones'>" + seg + "</div><span>" +
           fechaCorta(x.f) + "</span></div>";
       }).join("") +
-      "</div><div class='leyenda' style='margin-top:6px'><span><span class='mk a'>A</span> rutina A</span>" +
-      "<span><span class='mk b'>B</span> rutina B</span><span><span class='mk c'>C</span> core</span>" +
-      "<span><span class='mk m'>M</span> movilidad</span></div>";
+      "</div><div class='leyenda' style='margin-top:6px'>" +
+      [["A", "rutina A", "var(--acento)"], ["B", "rutina B", "var(--azul)"],
+       ["C", "core", "#d8b45c"], ["M", "movilidad", "#a79cf0"]].map(([l, txt, col]) =>
+        "<span><i class='cuad' style='background:" + col + "'></i><b class='mk " + l.toLowerCase() + "'>" + l +
+        "</b> " + txt + "</span>").join("") + "</div>";
   }
 
   /* 3. volumen por semana */
