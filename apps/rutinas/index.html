@@ -285,7 +285,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v0112-2336</i></div>
+      <div class="titulo">Rutinas <i class="ver">v0112-2341</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -1760,7 +1760,7 @@ function abreStatsEj(e){
     "<div class='cifras'>" +
       caja("Última", sinPeso ? (ult.reps || "—") + " reps" : (ult.kg != null ? ult.kg + " kg" : "—")) +
       caja("Máximo", sinPeso ? (maxReps || "—") + " reps" : (mejor ? mejor.kg + " kg" : "—")) +
-      caja("1RM est.", rm ? rm + " kg" : "—") +
+      caja("1RM est.", (!sinPeso && rm) ? rm + " kg" : "—") +
     "</div>" +
     "<div class='sub'>" + (sinPeso ? "Repes por sesión" : "Peso de la serie más alta") + "</div>" +
     graficaLinea(serie, statsSel) +
