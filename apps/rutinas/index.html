@@ -140,6 +140,7 @@
   .btn{background:var(--panel2); border:1px solid var(--linea); border-radius:12px; padding:9px 12px; font-size:13px; font-weight:600;}
   .btn.principal{background:var(--acento); color:#06281a; border-color:transparent;}
   .btn.rojo{color:var(--rojo); border-color:#5a2b2b;}
+  .btn.fin{width:100%; margin:18px 0 10px; padding:15px; font-size:15px; font-weight:800; border-radius:14px;}
   .fila-botones{display:flex; gap:8px; flex-wrap:wrap;}
   /* empezar / pausar: arriba y a lo ancho. Entrar en una rutina NO arranca el reloj */
   .btn-empezar{width:100%; padding:15px 12px; border-radius:14px; font-size:16.5px; font-weight:800; letter-spacing:.4px;
@@ -260,7 +261,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v0112-2016</i></div>
+      <div class="titulo">Rutinas <i class="ver">v0112-2051</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -290,6 +291,7 @@
   </div>
   <div class="progress"><i id="s-prog"></i></div>
   <div id="s-bloques" style="display:flex;flex-direction:column;gap:12px"></div>
+  <button class="btn principal fin" id="s-fin">Terminar</button>
 </section>
 
 <!-- CORE -->
@@ -305,6 +307,7 @@
   </div>
   <div class="vuelta" id="c-vuelta"></div>
   <div id="c-lista" style="display:flex;flex-direction:column;gap:10px"></div>
+  <button class="btn principal fin" id="c-fin">Terminar</button>
 </section>
 
 <!-- MOVILIDAD -->
@@ -1487,6 +1490,13 @@ $("salir-borrar").onclick = ()=>{          /* no queda nada de esa sesión */
   guardar(); ver("p-portada"); pintaPortada();
 };
 $("m-play").onclick = alternaMarcha;
+/* Terminar a la vista al final de la lista: cierra la sesión y saca el resumen, sin reloj de por medio */
+function pideTerminar(){
+  if (!tocada()){ saleSinNada(); return; }     // entró a mirar y no ha hecho nada: no hay nada que terminar
+  termina();
+}
+$("s-fin").onclick = pideTerminar;
+$("c-fin").onclick = pideTerminar;
 $("m-atras").onclick = ()=> movIr(st.mov.i-1);
 $("m-adelante").onclick = ()=> movIr(st.mov.i+1);
 $("d-mas").onclick = ()=>{ if (st.descanso.activo){ st.descanso.fin += 30000; guardar(); refrescaDescanso(); } };
