@@ -260,7 +260,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v0112-1556</i></div>
+      <div class="titulo">Rutinas <i class="ver">v0112-1607</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -556,6 +556,7 @@ function pintaMarcha(){
     const b = $(id); if (!b) return;
     b.textContent = txt; b.classList.toggle("corriendo", !!st.enMarcha);
   });
+  pintaBotonSalir();     // el de arriba, «‹ atrás» o «salir», según haya algo o no
 }
 function alternaMarcha(){
   if (st.enMarcha){                     // pausar: cierra el tramo antes de apagar la bandera
@@ -1415,6 +1416,7 @@ function tick(){
     }
   }
   refrescaDescanso();
+  pintaBotonSalir();     // «‹ atrás» mientras no haya nada hecho, «salir» en cuanto hay algo
 }
 setInterval(tick, 200);
 
@@ -1422,9 +1424,43 @@ setInterval(tick, 200);
 $("btn-ajustes").onclick = ()=>{ ver("p-ajustes"); pintaAjustes(); };
 $("aj-cerrar").onclick = ()=>{ ver("p-portada"); pintaPortada(); };
 function pideSalir(){
+  /* Si solo ha entrado a mirar (ni crono, ni una serie marcada ni un kilo escrito), «atrás» sale directo:
+     no se apunta nada, no se queda en la lista y no hay que borrar ni confirmar (pedido suyo, 1/12/2026). */
+  if (!tocada()){ saleSinNada(); return; }
   $("salir-opciones").classList.remove("oculto");
   $("salir-confirma").classList.add("oculto");
   $("velo-salir").classList.remove("oculto");
+}
+/* ¿ha hecho algo en esta sesión? */
+function tocada(){
+  if (!st.modo) return false;
+  if (st.enMarcha || (st.acum || 0) > 0) return true;
+  const pd = st.porDia || {};
+  if (Object.keys(pd).some(k => (pd[k] || 0) > 0)) return true;
+  const reg = st.reg || {};
+  for (const k in reg){
+    const r = reg[k] || {};
+    if (r.p) return true;
+    if ((r.s || []).some(s => s && (s.hecho || (s.kg !== null && s.kg !== undefined) || s.seg))) return true;
+  }
+  if (st.modo === "CORE" && st.core && st.core.vuelta > 1) return true;
+  if (st.modo === "MOV" && st.mov){
+    const m = st.mov, lleno = D.rutinas.MOV.ej[0] ? D.rutinas.MOV.ej[0].s : 0;
+    if ((m.i || 0) > 0 || m.corriendo || (m.resto || 0) < lleno) return true;
+  }
+  return false;
+}
+/* el botón dice lo que va a hacer: «‹ atrás» si no hay nada, «salir» si hay algo que decidir */
+function pintaBotonSalir(){
+  if (!st.modo) return;
+  const t = tocada() ? "salir" : "‹ atrás";
+  ["s-salir","c-salir","m-salir"].forEach(id => { const b = $(id); if (b && b.textContent !== t) b.textContent = t; });
+}
+function saleSinNada(){
+  $("velo-salir").classList.add("oculto");
+  if (st.modo) delete st.abiertas[st.modo];
+  sueltaActiva();
+  guardar(); ver("p-portada"); pintaPortada();
 }
 $("s-salir").onclick = pideSalir;
 $("c-salir").onclick = pideSalir;
