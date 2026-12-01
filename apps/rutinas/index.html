@@ -285,7 +285,7 @@
 <section class="pantalla portada" id="p-portada">
   <div class="cab">
     <div>
-      <div class="titulo">Rutinas <i class="ver">v0112-2334</i></div>
+      <div class="titulo">Rutinas <i class="ver">v0112-2336</i></div>
       <div class="sub" id="p-ciclo"></div>
     </div>
     <div style="display:flex;gap:8px">
@@ -1739,7 +1739,9 @@ function abreStatsEj(e){
     c.innerHTML = "<div class='pista'>Todavía no hay ninguna sesión con este ejercicio. En cuanto se apunte una, sale aquí.</div>";
     return;
   }
-  const sinPeso = h.every(x => x.kg == null);
+  /* por repes o peso corporal HOY manda la definición, no lo que hubiera en el pasado: la rotación externa
+     empezó con 5 kg y desde el 26/11 va con goma (repes). Si no, la gráfica salía con un pico de 5 kg y luego nada. */
+  const sinPeso = (e.peso === false) || h.every(x => x.kg == null);
   const serie = h.map(x => ({f: x.f, y: sinPeso ? (x.reps || 0) : x.kg}));
   const vols = h.map(x => ({f: x.f, y: x.vol || 0}));
   const mejor = h.reduce((a, x) => (x.kg != null && (!a || x.kg > a.kg)) ? x : a, null);
@@ -1747,7 +1749,7 @@ function abreStatsEj(e){
   const maxReps = h.reduce((a, x) => Math.max(a, x.reps || 0), 0);
   const rm = (mejor && mejor.reps != null && mejor.kg != null && mejor.reps <= 12)
     ? Math.round(mejor.kg * (1 + mejor.reps / 30)) : null;
-  const conVolumen = vols.some(v => v.y > 0);
+  const conVolumen = !sinPeso && vols.some(v => v.y > 0);
   statsHist = h; statsSerie = serie; statsSel = h.length - 1;
   const caja = (t, v) => "<div class='cifra-caja'><span>" + t + "</span><b>" + v + "</b></div>";
   const filas = h.slice(-6).reverse().map(x =>
