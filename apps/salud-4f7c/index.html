@@ -93,7 +93,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v0212-0002</div>
+<div id="marca" hidden>v0212-0009</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -1463,6 +1463,21 @@ estado("datos del " + D.generado);
 refresca(true);
 if ("serviceWorker" in navigator && location.protocol === "https:")
   navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* Si hay una versión publicada distinta de la que estoy mostrando, salto a ./?v=<ver>:
+   GitHub cachea el HTML 10 min y reabrir la app no bastaba (fallo del 02/12/2026). */
+(async () => {
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    const v = ((j && j.ver) || "").trim();
+    if (!v || v === VER) return;
+    if (sessionStorage.getItem("saltoVer") === v) return;
+    sessionStorage.setItem("saltoVer", v);
+    location.replace("./?v=" + encodeURIComponent(v));
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
