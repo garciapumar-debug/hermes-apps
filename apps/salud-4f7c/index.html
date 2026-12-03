@@ -44,6 +44,9 @@ main{padding:8px 12px 0}
 .pesajes2 .fila{padding:6px 0;font-size:12.5px;border-bottom:1px solid #1e242e}
 .puntos{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;font-size:12px;color:var(--gris);margin-top:6px}
 .puntos b{color:var(--txt);font-variant-numeric:tabular-nums}
+.puntos .punto{cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:3px 4px;border-bottom:1px dashed #1e242e;border-radius:6px}
+.puntos .punto:active,.puntos .punto.sel{background:#141a22}
+.puntos .dif{font-size:11px;margin-left:3px;font-variant-numeric:tabular-nums}
 .bdg{font-size:10.5px;padding:2px 7px;border-radius:20px;border:1px solid var(--borde);color:var(--gris)}
 .det{margin-top:10px;padding:9px 11px;border-radius:12px;background:#11151b;border:1px solid var(--borde);
   font-size:12.5px;color:var(--gris);line-height:1.55;display:none}
@@ -101,7 +104,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v0312-1403</div>
+<div id="marca" hidden>v0312-1423</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -191,6 +194,8 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
       <div class="sub2">Cintura · bandas OMS</div><div id="med-oms"></div>
       <div class="sub2" style="margin-top:12px">Los 12 puntos · última medida</div>
       <div id="med-puntos" class="puntos"></div>
+      <div id="med-punto-pie" class="pie" style="display:none"></div>
+      <div id="med-punto-graf" style="height:72px;display:none;margin-top:2px"></div>
       <div class="det" id="med-det"></div>
       <div class="pie"><span id="med-ica"></span><span id="med-marina"></span></div>
     </div>
@@ -1140,7 +1145,12 @@ function selComp(i) {
 window.selComp = selComp;
 
 /* ---------------- medidas de cinta (aparece con el primer apunte) ---------------- */
-let medPts = [], medSel = null;
+let medPts = [], medSel = null, medPuntoSel = null;
+/* los 12 puntos de la cinta; dir = -1 si bajarlos es bueno (grasa), +1 si subirlos es bueno (músculo) */
+const MEDPUNTOS = [["cuello", "cuello", -1], ["hombro", "hombro", 1], ["pecho", "pecho", 1],
+  ["cintura", "cintura (ombligo)", -1], ["cintura_estrecha", "cintura estrecha", -1], ["cadera", "cadera", -1],
+  ["brazo_izq", "brazo izq", 1], ["brazo_dcho", "brazo dcho", 1], ["muslo_izq", "muslo izq", 1],
+  ["muslo_dcho", "muslo dcho", 1], ["gemelo_izq", "gemelo izq", 1], ["gemelo_dcho", "gemelo dcho", 1]];
 function marina(cintura, cuello) {
   const h = (D.perfil && D.perfil.altura) || 185;
   if (!cintura || !cuello || cintura <= cuello) return null;
@@ -1172,21 +1182,67 @@ function pintaMedidas() {
   const i = icaMed(u.cintura, u.cadera), ma = marina(u.cintura, u.cuello);
   $("#med-ica").innerHTML = i == null ? "" : "ICA <b>" + n2(i) + "</b>" + (i >= 0.9 ? " · ≥0,90" : "");
   $("#med-marina").innerHTML = ma == null ? "" : "Marina <b>" + n1(ma) + " %</b>";
-  // los 12 puntos de la cinta en una rejilla de dos columnas
-  const PUNTOS = [["cuello", "cuello"], ["hombro", "hombro"], ["pecho", "pecho"],
-    ["cintura", "cintura (ombligo)"], ["cintura_estrecha", "cintura estrecha"], ["cadera", "cadera"],
-    ["brazo_izq", "brazo izq"], ["brazo_dcho", "brazo dcho"], ["muslo_izq", "muslo izq"],
-    ["muslo_dcho", "muslo dcho"], ["gemelo_izq", "gemelo izq"], ["gemelo_dcho", "gemelo dcho"]];
-  const cel = PUNTOS.map(([k, et]) => '<span style="display:flex;justify-content:space-between;gap:8px">' +
-    "<span>" + et + "</span>" + (u[k] == null ? "—" : "<b>" + n1(u[k]) + "</b>") + "</span>");
+  // los 12 puntos: valor, y entre paréntesis el cambio respecto a la medida anterior
+  // (verde si va en la dirección buena, rojo si no; gris si es menos de medio cm = ruido)
+  const anterior = (k) => {
+    for (let i = medPts.length - 2; i >= 0; i--) if (medPts[i][k] != null) return medPts[i][k];
+    return null;
+  };
+  const cel = MEDPUNTOS.map(([k, et, dir]) => {
+    if (u[k] == null) return '<div class="punto"><span>' + et + "</span><b>—</b></div>";
+    let dif = "";
+    const a = anterior(k);
+    if (a != null) {
+      const d = u[k] - a;
+      const col = Math.abs(d) < 0.5 ? "var(--gris)" : ((d * dir) > 0 ? "var(--verde)" : "var(--rojo)");
+      const txt = Math.abs(d) < 0.05 ? "=" : (d > 0 ? "+" : "−") + n1(Math.abs(d));
+      dif = '<span class="dif" style="color:' + col + '">(' + txt + ")</span>";
+    }
+    return '<div class="punto" data-k="' + k + '"><span>' + et + "</span><span><b>" + n1(u[k]) + "</b>" + dif + "</span></div>";
+  });
   if (u.whr_app != null)
-    cel.push('<span style="display:flex;justify-content:space-between;gap:8px">' +
-      "<span>WHR (cintura/cadera)</span><b>" + n2(u.whr_app) + "</b></span>");
+    cel.push('<div class="punto"><span>WHR (cintura/cadera)</span><b>' + n2(u.whr_app) + "</b></div>");
   $("#med-puntos").innerHTML = cel.join("");
+  const hechos = $("#med-puntos").querySelectorAll(".punto[data-k]");
+  for (let i = 0; i < hechos.length; i++) {
+    const el = hechos[i];
+    el.addEventListener("click", () => pintaPuntoMedida(el.getAttribute("data-k")));
+  }
+  if (medPuntoSel != null) pintaPuntoMedida(medPuntoSel, true);
   pintaOms();
   $("#med-det").classList.remove("on");
   if (medSel != null) { const k = medSel; medSel = null; if (k < medPts.length) selMedida(k); }
 }
+function pintaPuntoMedida(k, repintar) {
+  /* Gráfica de un punto de la cinta al pincharlo; segundo toque la cierra. */
+  const caja = $("#med-punto-graf"), pie = $("#med-punto-pie");
+  const celdas = $("#med-puntos").querySelectorAll(".punto[data-k]");
+  const quita = () => {
+    for (let i = 0; i < celdas.length; i++) celdas[i].classList.remove("sel");
+    caja.style.display = "none"; caja.innerHTML = "";
+    pie.style.display = "none"; pie.innerHTML = "";
+  };
+  if (medPuntoSel === k && !repintar) { medPuntoSel = null; quita(); return; }
+  const def = MEDPUNTOS.filter((x) => x[0] === k)[0] || [k, k, -1];
+  const con = medPts.filter((m) => m[k] != null);
+  if (!con.length) { quita(); medPuntoSel = null; return; }
+  medPuntoSel = k;
+  const u0 = con[con.length - 1], p0 = con[0];
+  const d = u0[k] - p0[k];
+  const col = Math.abs(d) < 0.5 ? "var(--gris)" : ((d * def[2]) > 0 ? "var(--verde)" : "var(--rojo)");
+  const desde = con.length > 1
+    ? ' · <span style="color:' + col + '">' + (d > 0 ? "+" : d < 0 ? "−" : "") + n1(Math.abs(d)) +
+      " desde " + fecha(p0.f) + "</span>"
+    : " · primera medida";
+  pie.style.display = "";
+  pie.innerHTML = "<span>" + def[1] + " · <b>" + n1(u0[k]) + " cm</b>" + desde + "</span>";
+  caja.style.display = "";
+  grafLinea(caja, medPts.map((m) => ({ y: m[k] == null ? null : m[k], lab: fecha(m.f) })),
+    { alto: 72, color: "var(--azul)", paso: 1 });
+  for (let i = 0; i < celdas.length; i++) celdas[i].classList.toggle("sel", celdas[i].getAttribute("data-k") === k);
+}
+window.pintaPuntoMedida = pintaPuntoMedida;
+
 function selMedida(i) {
   const m = medPts[i]; if (!m) return;
   if (medSel === i) {
