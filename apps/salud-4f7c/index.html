@@ -43,9 +43,11 @@ main{padding:8px 12px 0}
 .pesajes2{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
 .pesajes2 .fila{padding:6px 0;font-size:12.5px;border-bottom:1px solid #1e242e}
 .puntos{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;font-size:12px;color:var(--gris);margin-top:6px}
+#comp-extra{margin-top:12px}
 .puntos b{color:var(--txt);font-variant-numeric:tabular-nums}
-.puntos .punto{cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:3px 4px;border-bottom:1px dashed #1e242e;border-radius:6px}
-.puntos .punto:active,.puntos .punto.sel{background:#141a22}
+.puntos .punto{cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-bottom:1px solid #1a2029;border-radius:7px}
+.puntos .punto.sel{background:#1b2531;outline:1.5px solid var(--verde);outline-offset:-1.5px}
+.puntos .punto.sel b{color:#ffffff}
 .puntos .dif{font-size:11px;margin-left:3px;font-variant-numeric:tabular-nums}
 .bdg{font-size:10.5px;padding:2px 7px;border-radius:20px;border:1px solid var(--borde);color:var(--gris)}
 .det{margin-top:10px;padding:9px 11px;border-radius:12px;background:#11151b;border:1px solid var(--borde);
@@ -108,7 +110,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v0312-145255</div>
+<div id="marca" hidden>v0312-150309</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -1115,13 +1117,15 @@ function pintaComposicion() {
   serie("#comp-visc", "visceral", "var(--rojo)", "Visceral", "grado", 1);
   // el resto de lo que da la báscula nueva, en dos columnas
   const u = [...compPts].reverse().find((p) => p.grasa_pct != null) || {};
-  const EXTRA = [["esquelético", u.musculo_esq_kg, "kg"], ["libre de grasa", u.libre_grasa_kg, "kg"],
+  const EXTRA = [["esquelético", u.musculo_esq_kg, "kg"], ["magra", u.libre_grasa_kg, "kg"],
     ["proteína", u.proteina_kg, "kg"], ["hueso", u.hueso_kg, "kg"],
     ["subcutánea", u.subcutanea_pct, "%"], ["WHR", u.whr, ""], ["ASMI", u.asmi, ""],
-    ["puntuación", u.puntuacion, "/100"], ["TMB", u.tmb, "kcal"], ["edad corpo", u.edad, ""]];
+    ["puntos", u.puntuacion, "/100"], ["TMB", u.tmb, "kcal"], ["edad", u.edad, ""]];
+  const fmt = (v, un) => Number.isInteger(v) && un !== "" ? String(v)
+    : un === "/100" ? String(v) : (un === "" ? (Number.isInteger(v) ? String(v) : n2(v)) : n1(v));
   $("#comp-extra").innerHTML = EXTRA.filter(([, v]) => v != null).map(([et, v, un]) =>
     '<span style="display:flex;justify-content:space-between;gap:8px"><span>' + et + "</span><b>" +
-    (un === "" ? n2(v) : (Number.isInteger(v) ? v : n1(v))) + (un ? " " + un : "") + "</b></span>").join("");
+    fmt(v, un) + (un && un !== "/100" ? " " + un : un === "/100" ? " /100" : "") + "</b></span>").join("");
   $("#comp-det").classList.remove("on");
   if (compSel != null) { const k = compSel; compSel = null; if (k < compPts.length) selComp(k); }
 }
