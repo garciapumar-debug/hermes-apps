@@ -108,7 +108,7 @@ svg.marco{width:100%;display:block;overflow:visible;touch-action:manipulation}
 </head>
 <body>
 <div class="tirar" id="tirar">Actualizando…</div>
-<div id="marca" hidden>v0312-1424</div>
+<div id="marca" hidden>v0312-1432</div>
 <header>
   <h1>Salud</h1>
   <div class="sub" id="gen">—</div>
@@ -1219,32 +1219,52 @@ function pintaMedidas() {
   $("#med-det").classList.remove("on");
   if (medSel != null) { const k = medSel; medSel = null; if (k < medPts.length) selMedida(k); }
 }
+let medPuntoIdx = null;
 function pintaPuntoMedida(k, repintar) {
-  /* Gráfica de un punto de la cinta al pincharlo; segundo toque la cierra. */
+  /* Gráfica de un punto de la cinta al pincharlo; segundo toque la cierra.
+     Y dentro, cada punto se marca al tocarlo y se desmarca al segundo toque (regla suya). */
   const caja = $("#med-punto-graf"), pie = $("#med-punto-pie");
   const celdas = $("#med-puntos").querySelectorAll(".punto[data-k]");
   const quita = () => {
     for (let i = 0; i < celdas.length; i++) celdas[i].classList.remove("sel");
     caja.style.display = "none"; caja.innerHTML = "";
     pie.style.display = "none"; pie.innerHTML = "";
+    medPuntoIdx = null;
   };
   if (medPuntoSel === k && !repintar) { medPuntoSel = null; quita(); return; }
   const def = MEDPUNTOS.filter((x) => x[0] === k)[0] || [k, k, -1];
   const con = medPts.filter((m) => m[k] != null);
   if (!con.length) { quita(); medPuntoSel = null; return; }
   medPuntoSel = k;
+  medPuntoIdx = null;
   const u0 = con[con.length - 1], p0 = con[0];
   const d = u0[k] - p0[k];
   const col = Math.abs(d) < 0.5 ? "var(--gris)" : ((d * def[2]) > 0 ? "var(--verde)" : "var(--rojo)");
-  const desde = con.length > 1
-    ? ' · <span style="color:' + col + '">' + (d > 0 ? "+" : d < 0 ? "−" : "") + n1(Math.abs(d)) +
-      " desde " + fecha(p0.f) + "</span>"
-    : " · primera medida";
+  const resumen = () => {
+    const desde = con.length > 1
+      ? ' · <span style="color:' + col + '">' + (d > 0 ? "+" : d < 0 ? "−" : "") + n1(Math.abs(d)) +
+        " desde " + fecha(p0.f) + "</span>"
+      : " · primera medida";
+    pie.innerHTML = "<span>" + def[1] + " · <b>" + n1(u0[k]) + " cm</b>" + desde + "</span>";
+  };
   pie.style.display = "";
-  pie.innerHTML = "<span>" + def[1] + " · <b>" + n1(u0[k]) + " cm</b>" + desde + "</span>";
+  resumen();
   caja.style.display = "";
   grafLinea(caja, medPts.map((m) => ({ y: m[k] == null ? null : m[k], lab: fecha(m.f) })),
-    { alto: 72, color: "var(--azul)", paso: 1 });
+    { alto: 72, color: "var(--azul)", paso: 1, click: (i) => {
+      const m = medPts[i];
+      if (!m || m[k] == null) return;
+      if (medPuntoIdx === i) { medPuntoIdx = null; quitaMarca(caja); resumen(); return; }
+      medPuntoIdx = i;
+      marca(caja, i);
+      let ant = null;
+      for (let j = i - 1; j >= 0; j--) if (medPts[j][k] != null) { ant = medPts[j]; break; }
+      const dd = ant ? m[k] - ant[k] : null;
+      pie.innerHTML = "<span>" + def[1] + " · <b>" + n1(m[k]) + " cm</b> · " + fechaLarga(m.f) +
+        (dd == null ? "" : ' · <span style="color:' +
+          (Math.abs(dd) < 0.5 ? "var(--gris)" : ((dd * def[2]) > 0 ? "var(--verde)" : "var(--rojo)")) + '">' +
+          (dd > 0 ? "+" : dd < 0 ? "−" : "") + n1(Math.abs(dd)) + " desde " + fecha(ant.f) + "</span>") + "</span>";
+    } });
   for (let i = 0; i < celdas.length; i++) celdas[i].classList.toggle("sel", celdas[i].getAttribute("data-k") === k);
 }
 window.pintaPuntoMedida = pintaPuntoMedida;
