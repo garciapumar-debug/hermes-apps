@@ -32,6 +32,9 @@ header{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 h1{font-size:30px;line-height:1.05;margin:0;letter-spacing:-.02em;padding-bottom:9px;border-bottom:1px solid rgba(217,180,91,.28)}
 h1 small{display:block;font-size:13px;font-weight:500;color:var(--crema2);letter-spacing:.02em;margin-top:4px}
 .ver{font-size:10px;color:var(--gris);letter-spacing:.08em}
+.cubierta{margin:0 0 12px;border-radius:16px;overflow:hidden;border:1px solid rgba(217,180,91,.35);
+  box-shadow:0 6px 22px rgba(0,0,0,.45);line-height:0}
+.cubierta img{width:100%;height:86px;object-fit:cover;display:block}
 
 /* ---------- tarjetas ---------- */
 .card{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
@@ -130,6 +133,7 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
 </head>
 <body>
 <div class="wrap">
+  <div class="cubierta"><img src="logo.jpg" alt="Cartel de Las Norias"></div>
   <header>
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div class="kick">TORNEO DE MUS</div>
@@ -173,7 +177,7 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
   <button data-v="reglas"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Reglas</button>
 </nav>
 
-<script>const FALLBACK = {"ver": "v0412-111447", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-04T11:14:47+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "GOUDA"}, {"id": 4, "n": "JAVATO"}, {"id": 5, "n": "RO"}, {"id": 6, "n": "LOPO"}, {"id": 7, "n": "JUANILLO"}, {"id": 8, "n": "RULO"}, {"id": 9, "n": "GONSO"}, {"id": 10, "n": "ENDI"}, {"id": 11, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [9, 1, 8], "mesas": [{"id": "1-1", "A": [10, 7], "B": [5, 3], "ja": null, "jb": null}, {"id": "1-2", "A": [4, 11], "B": [2, 6], "ja": null, "jb": null}]}, {"n": 2, "descansan": [11, 6, 10], "mesas": [{"id": "2-1", "A": [2, 4], "B": [3, 7], "ja": null, "jb": null}, {"id": "2-2", "A": [1, 8], "B": [5, 9], "ja": null, "jb": null}]}, {"n": 3, "descansan": [4, 2, 5], "mesas": [{"id": "3-1", "A": [10, 6], "B": [3, 9], "ja": null, "jb": null}, {"id": "3-2", "A": [7, 8], "B": [1, 11], "ja": null, "jb": null}]}, {"n": 4, "descansan": [7, 3, 8], "mesas": [{"id": "4-1", "A": [5, 2], "B": [4, 9], "ja": null, "jb": null}, {"id": "4-2", "A": [10, 1], "B": [6, 11], "ja": null, "jb": null}]}, {"n": 5, "descansan": [9, 6, 2], "mesas": [{"id": "5-1", "A": [10, 3], "B": [7, 1], "ja": null, "jb": null}, {"id": "5-2", "A": [4, 5], "B": [8, 11], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
+<script>const FALLBACK = {"ver": "v0412-111816", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-04T11:18:16+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "GOUDA"}, {"id": 4, "n": "JAVATO"}, {"id": 5, "n": "RO"}, {"id": 6, "n": "LOPO"}, {"id": 7, "n": "JUANILLO"}, {"id": 8, "n": "RULO"}, {"id": 9, "n": "GONSO"}, {"id": 10, "n": "ENDI"}, {"id": 11, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [9, 1, 8], "mesas": [{"id": "1-1", "A": [10, 7], "B": [5, 3], "ja": null, "jb": null}, {"id": "1-2", "A": [4, 11], "B": [2, 6], "ja": null, "jb": null}]}, {"n": 2, "descansan": [11, 6, 10], "mesas": [{"id": "2-1", "A": [2, 4], "B": [3, 7], "ja": null, "jb": null}, {"id": "2-2", "A": [1, 8], "B": [5, 9], "ja": null, "jb": null}]}, {"n": 3, "descansan": [4, 2, 5], "mesas": [{"id": "3-1", "A": [10, 6], "B": [3, 9], "ja": null, "jb": null}, {"id": "3-2", "A": [7, 8], "B": [1, 11], "ja": null, "jb": null}]}, {"n": 4, "descansan": [7, 3, 8], "mesas": [{"id": "4-1", "A": [5, 2], "B": [4, 9], "ja": null, "jb": null}, {"id": "4-2", "A": [10, 1], "B": [6, 11], "ja": null, "jb": null}]}, {"n": 5, "descansan": [9, 6, 2], "mesas": [{"id": "5-1", "A": [10, 3], "B": [7, 1], "ja": null, "jb": null}, {"id": "5-2", "A": [4, 5], "B": [8, 11], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
 <script>
 const $ = s => document.querySelector(s);
 let D = null, vista = "liguilla", rondaSel = null, selJug = null;
