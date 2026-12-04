@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+@font-face{font-family:Fredoka;src:url("fredoka.ttf") format("truetype");font-weight:300 700;font-display:swap}
 :root{
   --felt:#08261e; --felt2:#0d3a2c;
   --crema:#f4ecd9; --crema2:#cfc6b1; --oro:#d9b45b; --oro2:#8c6f2a;
@@ -28,13 +29,14 @@ body{
 }
 .wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom))}
 header{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.kick{font-size:11px;letter-spacing:.26em;color:var(--oro);font-weight:700}
-h1{font-size:30px;line-height:1.05;margin:0;letter-spacing:-.02em;padding-bottom:9px;border-bottom:1px solid rgba(217,180,91,.28)}
-h1 small{display:block;font-size:13px;font-weight:500;color:var(--crema2);letter-spacing:.02em;margin-top:4px}
+.kick{font-family:Fredoka,system-ui,sans-serif;font-size:11.5px;letter-spacing:.24em;color:var(--oro);font-weight:700}
+h1.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sub{font-size:13.5px;font-weight:500;color:var(--crema2);letter-spacing:.02em;padding-bottom:8px;
+  border-bottom:1px solid rgba(217,180,91,.28)}
 .ver{font-size:10px;color:var(--gris);letter-spacing:.08em}
 .cubierta{margin:0 0 12px;border-radius:16px;overflow:hidden;border:1px solid rgba(217,180,91,.35);
   box-shadow:0 6px 22px rgba(0,0,0,.45);line-height:0}
-.cubierta img{width:100%;height:86px;object-fit:cover;display:block}
+.cubierta img{width:100%;height:auto;display:block}
 
 /* ---------- tarjetas ---------- */
 .card{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
@@ -139,7 +141,8 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
       <div class="kick">TORNEO DE MUS</div>
       <div class="ver" id="ver"></div>
     </div>
-    <h1>Las Norias<small id="sub"></small></h1>
+    <h1 class="oculto">Las Norias</h1>
+    <div class="sub" id="sub"></div>
   </header>
 
   <section id="v-liguilla">
@@ -153,7 +156,7 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
   </section>
 
   <section id="v-cuadro" hidden>
-    <div class="seccion"><h2>Semifinales</h2><span></span></div>
+    <div class="seccion"><h2>Semifinales</h2><span id="cuadroInfo"></span></div>
     <div id="semis"></div>
     <div class="seccion"><h2>Final</h2><span></span></div>
     <div id="final"></div>
@@ -177,7 +180,7 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
   <button data-v="reglas"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Reglas</button>
 </nav>
 
-<script>const FALLBACK = {"ver": "v0412-111816", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-04T11:18:16+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "GOUDA"}, {"id": 4, "n": "JAVATO"}, {"id": 5, "n": "RO"}, {"id": 6, "n": "LOPO"}, {"id": 7, "n": "JUANILLO"}, {"id": 8, "n": "RULO"}, {"id": 9, "n": "GONSO"}, {"id": 10, "n": "ENDI"}, {"id": 11, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [9, 1, 8], "mesas": [{"id": "1-1", "A": [10, 7], "B": [5, 3], "ja": null, "jb": null}, {"id": "1-2", "A": [4, 11], "B": [2, 6], "ja": null, "jb": null}]}, {"n": 2, "descansan": [11, 6, 10], "mesas": [{"id": "2-1", "A": [2, 4], "B": [3, 7], "ja": null, "jb": null}, {"id": "2-2", "A": [1, 8], "B": [5, 9], "ja": null, "jb": null}]}, {"n": 3, "descansan": [4, 2, 5], "mesas": [{"id": "3-1", "A": [10, 6], "B": [3, 9], "ja": null, "jb": null}, {"id": "3-2", "A": [7, 8], "B": [1, 11], "ja": null, "jb": null}]}, {"n": 4, "descansan": [7, 3, 8], "mesas": [{"id": "4-1", "A": [5, 2], "B": [4, 9], "ja": null, "jb": null}, {"id": "4-2", "A": [10, 1], "B": [6, 11], "ja": null, "jb": null}]}, {"n": 5, "descansan": [9, 6, 2], "mesas": [{"id": "5-1", "A": [10, 3], "B": [7, 1], "ja": null, "jb": null}, {"id": "5-2", "A": [4, 5], "B": [8, 11], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
+<script>const FALLBACK = {"ver": "v0412-112057", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-04T11:20:57+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "GOUDA"}, {"id": 4, "n": "JAVATO"}, {"id": 5, "n": "RO"}, {"id": 6, "n": "LOPO"}, {"id": 7, "n": "JUANILLO"}, {"id": 8, "n": "RULO"}, {"id": 9, "n": "GONSO"}, {"id": 10, "n": "ENDI"}, {"id": 11, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [9, 1, 8], "mesas": [{"id": "1-1", "A": [10, 7], "B": [5, 3], "ja": null, "jb": null}, {"id": "1-2", "A": [4, 11], "B": [2, 6], "ja": null, "jb": null}]}, {"n": 2, "descansan": [11, 6, 10], "mesas": [{"id": "2-1", "A": [2, 4], "B": [3, 7], "ja": null, "jb": null}, {"id": "2-2", "A": [1, 8], "B": [5, 9], "ja": null, "jb": null}]}, {"n": 3, "descansan": [4, 2, 5], "mesas": [{"id": "3-1", "A": [10, 6], "B": [3, 9], "ja": null, "jb": null}, {"id": "3-2", "A": [7, 8], "B": [1, 11], "ja": null, "jb": null}]}, {"n": 4, "descansan": [7, 3, 8], "mesas": [{"id": "4-1", "A": [5, 2], "B": [4, 9], "ja": null, "jb": null}, {"id": "4-2", "A": [10, 1], "B": [6, 11], "ja": null, "jb": null}]}, {"n": 5, "descansan": [9, 6, 2], "mesas": [{"id": "5-1", "A": [10, 3], "B": [7, 1], "ja": null, "jb": null}, {"id": "5-2", "A": [4, 5], "B": [8, 11], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
 <script>
 const $ = s => document.querySelector(s);
 let D = null, vista = "liguilla", rondaSel = null, selJug = null;
@@ -295,35 +298,46 @@ function pintaTabla(){
 
 function pintaCuadro(){
   const S = stats().map(s => s.id);
-  const finalizada = D.fase === "cuadro" || D.fase === "fin";
-  const semis = finalizada && D.cuadro ? D.cuadro.semis : [null, null];
+  const hayDatos = D.rondas.some(r => r.mesas.some(m => m.ja != null && m.jb != null));
+  const cerrado = D.fase === "cuadro" || D.fase === "fin";
+  const semis = cerrado && D.cuadro ? D.cuadro.semis : [null, null];
+
+  const conCaras = ids => `<div class="dos">${ids.map(x => avatar(x)).join("")}</div>
+      <div class="nom">${ids.map(nombre).join(" + ")}</div>`;
+  const sinCaras = etiqueta => `<div class="dos">${ghost()}${ghost()}</div>
+      <div class="nom" style="color:var(--gris);font-weight:500">${etiqueta}</div>`;
+
+  $("#cuadroInfo").textContent = !hayDatos ? "sin datos" : (cerrado ? "" : "provisional");
+
   const semHtml = [0,1].map(i => {
     const s = semis[i];
-    const A = s ? s.A : (i === 0 ? [S[0], S[7]] : [S[1], S[6]]);
-    const B = s ? s.B : (i === 0 ? [S[3], S[4]] : [S[2], S[5]]);
+    const pares = s ? [s.A, s.B] : (i === 0
+        ? [[S[0], S[7]], [S[3], S[4]]]
+        : [[S[1], S[6]], [S[2], S[5]]]);
+    const rot = i === 0 ? ["1.º + 8.º", "4.º + 5.º"] : ["2.º + 7.º", "3.º + 6.º"];
+    const ver = hayDatos;
     return `<div class="card">
       <div class="top" style="margin-bottom:8px"><div class="nom">SEMIFINAL ${i+1}</div></div>
       <div class="semi">
-        <div class="lado"><div class="dos">${A.filter(Boolean).map(x=>avatar(x)).join("")||ghost()}</div>
-          <div class="nom">${A.filter(Boolean).map(nombre).join(" + ")||"—"}</div></div>
+        <div class="lado">${ver && pares[0].every(Boolean) ? conCaras(pares[0]) : sinCaras(rot[0])}</div>
         <div class="vs">VS</div>
-        <div class="lado"><div class="dos">${B.filter(Boolean).map(x=>avatar(x)).join("")||ghost()}</div>
-          <div class="nom">${B.filter(Boolean).map(nombre).join(" + ")||"—"}</div></div>
+        <div class="lado">${ver && pares[1].every(Boolean) ? conCaras(pares[1]) : sinCaras(rot[1])}</div>
       </div></div>`;
   }).join("");
   $("#semis").innerHTML = semHtml;
 
-  const f = (finalizada && D.cuadro && D.cuadro.final) ? D.cuadro.final : null;
-  const fa = f ? f.A.map(nombre).join(" + ") : "Ganador SF1";
-  const fb = f ? f.B.map(nombre).join(" + ") : "Ganador SF2";
+  const f = (cerrado && D.cuadro && D.cuadro.final) ? D.cuadro.final : null;
+  const ladoF = (ids, etiqueta) => ids && ids.every(Boolean)
+      ? `<div class="dos">${ids.map(x => avatar(x, "g")).join("")}</div><div class="nom">${ids.map(nombre).join(" + ")}</div>`
+      : `<div class="dos">${ghost("g")}${ghost("g")}</div><div class="nom" style="color:var(--gris);font-weight:500">${etiqueta}</div>`;
   const ma = f && f.ja != null ? ` · ${f.ja}-${f.jb}` : "";
   $("#final").innerHTML = `<div class="card final">
       <div class="semi">
-        <div class="lado"><div class="dos">${f?f.A.map(x=>avatar(x,"g")).join(""):ghost("g")}</div><div class="nom">${fa}${ma}</div></div>
+        <div class="lado">${ladoF(f && f.A, "Ganador SF1")}${ma && f ? "" : ""}</div>
         <div class="vs">VS</div>
-        <div class="lado"><div class="dos">${f?f.B.map(x=>avatar(x,"g")).join(""):ghost("g")}</div><div class="nom">${fb}</div></div>
+        <div class="lado">${ladoF(f && f.B, "Ganador SF2")}</div>
       </div>
-      <div class="trofeo">${D.campeon ? "CAMPEÓN · " + D.campeon.join(" + ") : "A 3 JUEGOS"}</div></div>`;
+      <div class="trofeo">${D.campeon ? "CAMPEÓN · " + D.campeon.join(" + ") : (ma ? "FINAL" + ma : "A 3 JUEGOS")}</div></div>`;
 }
 
 function pintaJugadores(){
