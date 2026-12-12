@@ -209,7 +209,7 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
   <button data-v="reglas"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Reglas</button>
 </nav>
 
-<script>const FALLBACK = {"ver": "v1112-203705", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-11T20:37:05+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "JAVATO"}, {"id": 4, "n": "RO"}, {"id": 5, "n": "LOPO"}, {"id": 6, "n": "JUANILLO"}, {"id": 7, "n": "RULO"}, {"id": 8, "n": "GONSO"}, {"id": 9, "n": "ENDI"}, {"id": 10, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [10, 5], "mesas": [{"id": "1-1", "A": [4, 1], "B": [8, 9], "ja": null, "jb": null}, {"id": "1-2", "A": [7, 6], "B": [3, 2], "ja": null, "jb": null}]}, {"n": 2, "descansan": [8, 1], "mesas": [{"id": "2-1", "A": [2, 4], "B": [3, 5], "ja": null, "jb": null}, {"id": "2-2", "A": [6, 9], "B": [7, 10], "ja": null, "jb": null}]}, {"n": 3, "descansan": [7, 9], "mesas": [{"id": "3-1", "A": [10, 2], "B": [4, 8], "ja": null, "jb": null}, {"id": "3-2", "A": [1, 5], "B": [6, 3], "ja": null, "jb": null}]}, {"n": 4, "descansan": [6, 4], "mesas": [{"id": "4-1", "A": [1, 9], "B": [5, 2], "ja": null, "jb": null}, {"id": "4-2", "A": [3, 7], "B": [10, 8], "ja": null, "jb": null}]}, {"n": 5, "descansan": [3, 2], "mesas": [{"id": "5-1", "A": [1, 6], "B": [4, 10], "ja": null, "jb": null}, {"id": "5-2", "A": [5, 9], "B": [7, 8], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
+<script>const FALLBACK = {"ver": "v1212-190814", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-12T19:08:14+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "JAVATO"}, {"id": 4, "n": "LOPO"}, {"id": 5, "n": "JUANILLO"}, {"id": 6, "n": "RULO"}, {"id": 7, "n": "GONSO"}, {"id": 8, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [], "mesas": [{"id": "1-1", "A": [5, 8], "B": [4, 6], "ja": null, "jb": null}, {"id": "1-2", "A": [7, 1], "B": [2, 3], "ja": null, "jb": null}]}, {"n": 2, "descansan": [], "mesas": [{"id": "2-1", "A": [2, 7], "B": [1, 4], "ja": null, "jb": null}, {"id": "2-2", "A": [8, 6], "B": [5, 3], "ja": null, "jb": null}]}, {"n": 3, "descansan": [], "mesas": [{"id": "3-1", "A": [1, 2], "B": [5, 6], "ja": null, "jb": null}, {"id": "3-2", "A": [7, 4], "B": [3, 8], "ja": null, "jb": null}]}, {"n": 4, "descansan": [], "mesas": [{"id": "4-1", "A": [1, 6], "B": [8, 4], "ja": null, "jb": null}, {"id": "4-2", "A": [3, 7], "B": [5, 2], "ja": null, "jb": null}]}, {"n": 5, "descansan": [], "mesas": [{"id": "5-1", "A": [8, 1], "B": [4, 2], "ja": null, "jb": null}, {"id": "5-2", "A": [6, 3], "B": [5, 7], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
 <script>
 const $ = s => document.querySelector(s);
 let D = null, vista = "liguilla", rondaSel = null, selJug = null;
@@ -306,8 +306,10 @@ function pintaMesas(){
 
 function pintaTabla(){
   const S = stats(), max = Math.max(1, ...S.map(s => s.media));
+  const corteEn = Math.min(8, S.length);   // con 8 o menos entran todos: no hay corte
+  const hayCorte = S.length > corteEn;
   $("#tabla").innerHTML = S.map((s, i) => {
-    const fila = `<div class="fila ${i>=8?"out":""} ${selJug===s.id?"sel":""}" data-j="${s.id}">
+    const fila = `<div class="fila ${hayCorte && i>=corteEn?"out":""} ${selJug===s.id?"sel":""}" data-j="${s.id}">
       <span class="punto"></span><span class="pos">${i+1}</span>${avatar(s.id)}
       <span class="nm">${s.n}</span>
       <span class="bar"><i style="width:${Math.max(4, s.media/max*100)}%"></i></span>
@@ -315,7 +317,7 @@ function pintaTabla(){
       <div class="detalle ${selJug===s.id?"on":""}" data-d="${s.id}">
         ${s.pj} partidas · ${s.pg} ganadas · ${s.jf} juegos a favor y ${s.jc} en contra · ${s.pts} puntos${s.desc?" · descansó "+s.desc:""}
       </div>`;
-    const corte = i === 7 ? `<div class="corte">CORTE · CUADRO DE 8</div>` : "";
+    const corte = hayCorte && i === corteEn - 1 ? `<div class="corte">CORTE · CUADRO DE ${corteEn}</div>` : "";
     return fila + corte;
   }).join("");
   $("#tabla").querySelectorAll(".fila").forEach(f => f.onclick = () => {
@@ -384,11 +386,17 @@ function pintaJugadores(){
 }
 
 function pintaReglas(){
+  const mesas = D.rondas[0].mesas.length, sentados = mesas * 4, descansan = D.jugadores.length - sentados;
+  const cuadro = Math.min(8, D.jugadores.length);
   const R = [
-    ["1", `Liguilla de ${D.rondas.length} rondas. En cada ronda se sientan ${D.rondas[0].mesas.length} mesas (${D.rondas[0].mesas.length * 4}) y descansan ${D.jugadores.length - D.rondas[0].mesas.length * 4}; el sorteo reparte los descansos y nadie repite compañero.`],
+    ["1", `Liguilla de ${D.rondas.length} rondas. En cada ronda se sientan ${mesas} mesas (${sentados})` +
+      (descansan > 0 ? ` y descansan ${descansan}; el sorteo reparte los descansos y nadie repite compañero.`
+                     : `; juegan los ${sentados} todas las rondas y nadie repite compañero.`)],
     ["2", `Partidas a ${D.aJuegos} juegos ganados. Cada juego vale 1 punto y ganar la partida suma 1 más.`],
-    ["3", "La clasificación va por media de puntos por partida jugada, así el que descansa no sale perjudicado."],
-    ["4", "Los 8 primeros pasan al cuadro. Parejas: 1.º+8.º contra 4.º+5.º, y 2.º+7.º contra 3.º+6.º."],
+    ["3", "La clasificación va por media de puntos por partida jugada" +
+      (descansan > 0 ? ", así el que descansa no sale perjudicado." : ".")],
+    ["4", (D.jugadores.length > cuadro ? `Los ${cuadro} primeros pasan al cuadro.` : `Los ${cuadro} pasan al cuadro.`) +
+      " Parejas: 1.º+8.º contra 4.º+5.º, y 2.º+7.º contra 3.º+6.º."],
     ["5", "Los ganadores de las dos semifinales juegan la final."],
   ];
   $("#reglas").innerHTML = R.map(([n,t]) => `<div class="regla"><b>${n}</b><span>${t}</span></div>`).join("");
