@@ -60,6 +60,7 @@ h1.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0
   border:2px solid rgba(217,180,91,.45);flex:none;filter:saturate(1.06) contrast(1.03);
   box-shadow:0 1px 6px rgba(0,0,0,.35)}
 .av.g{width:56px;height:56px}
+.av.min{width:28px;height:28px;border-width:1.5px;font-size:9px}
 .ini{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#0b2f25;
   background:linear-gradient(160deg,#e8dcc0,#c8b48a)}
 
@@ -79,7 +80,6 @@ h1.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0
 .estado.pend{background:rgba(255,255,255,.11);color:#d8cfba}
 .estado.fin{background:rgba(70,184,122,.15);color:var(--verde)}
 .equipo{display:flex;align-items:center;gap:9px;padding:9px 0}
-.equipo+.equipo{border-top:0}
 .vsrow{display:flex;align-items:center;gap:9px;margin:0 0 0 4px}
 .vsrow::before,.vsrow::after{content:"";height:1px;flex:1;background:var(--linea)}
 .vsrow span{font-size:9px;letter-spacing:.22em;color:var(--gris);font-weight:700}
@@ -89,23 +89,21 @@ h1.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0
 .marcador{font-size:30px;font-weight:800;letter-spacing:-.03em;min-width:26px;text-align:right;color:var(--crema2)}
 .equipo.win .marcador{color:var(--oro)}
 .equipo.win .n1{color:var(--oro)}
+.mesa .pie{font-size:10.5px;color:var(--gris);letter-spacing:.04em;margin-top:4px;padding-top:8px;border-top:1px solid var(--linea)}
 
 /* ---------- clasificación ---------- */
 .fila{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--linea);position:relative}
 .fila:last-child{border-bottom:none}
-.pos{width:20px;text-align:right;font-size:13px;color:var(--gris);font-weight:700;flex:none}
+.pos{width:18px;text-align:right;font-size:13px;color:var(--gris);font-weight:700;flex:none}
 .fila.sel{background:rgba(217,180,91,.09);box-shadow:inset 0 0 0 1px rgba(217,180,91,.5);border-radius:9px}
-.fila .nm{width:82px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fila .bar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.fila .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fila .nm{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila .bar{height:7px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
 .fila .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2f7d59,#46b87a)}
-.fila.out .bar i{background:linear-gradient(90deg,#5d4b4f,#8a5a63)}
-.fila .med{width:48px;text-align:right;font-size:15.5px;font-weight:800}
-.fila .pj{width:26px;text-align:right;font-size:11px;color:#9db2a9}
+.fila .med{width:30px;text-align:right;font-size:16px;font-weight:800}
+.fila .pj{width:18px;text-align:right;font-size:11px;color:#9db2a9}
 .punto{width:7px;height:7px;border-radius:50%;background:var(--verde);flex:none}
-.fila.out .punto{background:var(--rojo)}
-.corte{display:flex;align-items:center;gap:9px;margin:4px 0;color:var(--oro);font-size:10px;letter-spacing:.18em;font-weight:700}
-.corte::before,.corte::after{content:"";height:1px;background:linear-gradient(90deg,transparent,var(--oro2),transparent);flex:1}
-.detalle{display:none;font-size:12px;color:var(--crema2);padding:2px 4px 9px 33px;line-height:1.55}
+.detalle{display:none;font-size:12px;color:var(--crema2);padding:2px 4px 9px 35px;line-height:1.55}
 .detalle.on{display:block}
 
 /* ---------- cuadro ---------- */
@@ -113,9 +111,9 @@ h1.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0
 .lado{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
 .dos{display:flex;flex:none;gap:4px}
 .lado .nom{font-size:12.5px;font-weight:600;line-height:1.2}
-.lado .sem{font-size:10px;color:var(--gris)}
 .vs{font-size:11px;color:var(--gris);font-weight:700}
-.final .lado{min-height:96px;justify-content:center}
+.lado .mar{font-size:20px;font-weight:800;color:var(--oro)}
+.final .lado{min-height:100px;justify-content:center}
 .trofeo{text-align:center;color:var(--oro);font-size:11px;letter-spacing:.22em;margin-top:9px}
 
 /* ---------- jugadores ---------- */
@@ -124,6 +122,7 @@ h1.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0
 .jug .av{width:76px;height:76px;border-width:3px}
 .jug .nm{font-size:14px;font-weight:700}
 .jug .st{font-size:11px;color:var(--crema2);line-height:1.45}
+.jug .st b{color:var(--oro)}
 
 /* ---------- reglas ---------- */
 .regla{display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid var(--linea);font-size:13.5px;line-height:1.45}
@@ -179,7 +178,7 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
     <div class="chips" id="chips"></div>
     <div id="mesas"></div>
 
-    <div class="seccion"><h2>Clasificación</h2><span>media · pj</span></div>
+    <div class="seccion"><h2>Clasificación</h2><span>puntos · pj</span></div>
     <div class="card" id="tabla" style="padding:6px 10px"></div>
     <footer id="act"></footer>
   </section>
@@ -209,12 +208,10 @@ footer{font-size:10.5px;color:var(--gris);text-align:center;margin-top:16px;lett
   <button data-v="reglas"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Reglas</button>
 </nav>
 
-<script>const FALLBACK = {"ver": "v1212-190814", "titulo": "Mus · Las Norias", "fase": "liguilla", "aJuegos": 3, "actualizado": "2026-12-12T19:08:14+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "JAVATO"}, {"id": 4, "n": "LOPO"}, {"id": 5, "n": "JUANILLO"}, {"id": 6, "n": "RULO"}, {"id": 7, "n": "GONSO"}, {"id": 8, "n": "JOAKI"}], "rondas": [{"n": 1, "descansan": [], "mesas": [{"id": "1-1", "A": [5, 8], "B": [4, 6], "ja": null, "jb": null}, {"id": "1-2", "A": [7, 1], "B": [2, 3], "ja": null, "jb": null}]}, {"n": 2, "descansan": [], "mesas": [{"id": "2-1", "A": [2, 7], "B": [1, 4], "ja": null, "jb": null}, {"id": "2-2", "A": [8, 6], "B": [5, 3], "ja": null, "jb": null}]}, {"n": 3, "descansan": [], "mesas": [{"id": "3-1", "A": [1, 2], "B": [5, 6], "ja": null, "jb": null}, {"id": "3-2", "A": [7, 4], "B": [3, 8], "ja": null, "jb": null}]}, {"n": 4, "descansan": [], "mesas": [{"id": "4-1", "A": [1, 6], "B": [8, 4], "ja": null, "jb": null}, {"id": "4-2", "A": [3, 7], "B": [5, 2], "ja": null, "jb": null}]}, {"n": 5, "descansan": [], "mesas": [{"id": "5-1", "A": [8, 1], "B": [4, 2], "ja": null, "jb": null}, {"id": "5-2", "A": [6, 3], "B": [5, 7], "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
+<script>const FALLBACK = {"ver": "v1212-192242", "titulo": "Mus · Las Norias", "fase": "liguilla", "juegosA": 2, "puntos": 30, "puntosCuadro": 40, "actualizado": "2026-12-12T19:22:42+01:00", "jugadores": [{"id": 1, "n": "IGNA"}, {"id": 2, "n": "WILLY"}, {"id": 3, "n": "JAVATO"}, {"id": 4, "n": "LOPO"}, {"id": 5, "n": "JUANILLO"}, {"id": 6, "n": "RULO"}, {"id": 7, "n": "GONSO"}, {"id": 8, "n": "JOAKI"}], "parejas": [{"id": 1, "A": [4, 6]}, {"id": 2, "A": [2, 7]}, {"id": 3, "A": [1, 8]}, {"id": 4, "A": [3, 5]}], "rondas": [{"n": 1, "mesas": [{"id": "1-1", "pa": 1, "pb": 4, "ja": null, "jb": null}, {"id": "1-2", "pa": 2, "pb": 3, "ja": null, "jb": null}]}, {"n": 2, "mesas": [{"id": "2-1", "pa": 3, "pb": 1, "ja": null, "jb": null}, {"id": "2-2", "pa": 4, "pb": 2, "ja": null, "jb": null}]}, {"n": 3, "mesas": [{"id": "3-1", "pa": 1, "pb": 2, "ja": null, "jb": null}, {"id": "3-2", "pa": 4, "pb": 3, "ja": null, "jb": null}]}], "cuadro": null, "campeon": null};</script>
 <script>
 const $ = s => document.querySelector(s);
-let D = null, vista = "liguilla", rondaSel = null, selJug = null;
-
-const fmt = n => (Math.round(n*100)/100).toFixed(2).replace(".", ",");
+let D = null, vista = "liguilla", rondaSel = null, selPar = null;
 
 async function carga(){
   try{
@@ -232,42 +229,42 @@ function rondaActual(){
   return r ? r.n : D.rondas.length;
 }
 
-/* ---------- cálculo ---------- */
+/* ---------- cálculo (por pareja) ---------- */
 function stats(){
   const S = {};
-  D.jugadores.forEach(j => S[j.id] = {id:j.id, n:j.n, pj:0, pg:0, jf:0, jc:0, pts:0, desc:0});
-  D.rondas.forEach(r => {
-    (r.descansan||[]).forEach(id => S[id] && S[id].desc++);
-    r.mesas.forEach(m => {
-      if(m.ja == null || m.jb == null) return;
-      [[m.A, m.ja, m.jb], [m.B, m.jb, m.ja]].forEach(([par, jf, jc]) => {
-        par.forEach(id => { const s = S[id]; if(!s) return; s.pj++; s.jf += jf; s.jc += jc; s.pts += jf; });
-      });
-      if(m.ja > m.jb) m.A.forEach(id => { S[id].pg++; S[id].pts++; });
-      else if(m.jb > m.ja) m.B.forEach(id => { S[id].pg++; S[id].pts++; });
+  D.parejas.forEach(p => S[p.id] = {id:p.id, A:p.A, pj:0, pg:0, jf:0, jc:0, pts:0});
+  D.rondas.forEach(r => r.mesas.forEach(m => {
+    if(m.ja == null || m.jb == null) return;
+    [["pa", m.ja, m.jb], ["pb", m.jb, m.ja]].forEach(([k, jf, jc]) => {
+      const s = S[m[k]]; if(!s) return;
+      s.pj++; s.jf += jf; s.jc += jc; s.pts += jf;
+      if(jf > jc){ s.pg++; s.pts++; }          // 1 por juego ganado + 1 por partida
     });
-  });
-  const arr = Object.values(S).map(s => ({...s, media: s.pj ? s.pts / s.pj : 0}));
-  arr.sort((a,b) => b.media - a.media || b.pg - a.pg || (b.jf-b.jc) - (a.jf-a.jc) || a.n.localeCompare(b.n));
+  }));
+  const arr = Object.values(S);
+  arr.sort((a,b) => b.pts - a.pts || b.pg - a.pg || (b.jf-b.jc) - (a.jf-a.jc) || nPar(a.id).localeCompare(nPar(b.id)));
   return arr;
 }
 const av = id => `f/${String(id).padStart(2,"0")}.jpg`;
 const nombre = id => (D.jugadores.find(j => j.id === id) || {n:"?"}).n;
+const par = id => D.parejas.find(p => p.id === id) || {A:[], id:0};
+const nPar = id => par(id).A.map(nombre).join(" + ");
 
 function ghost(cls){
   return `<div class="av ini ${cls||""}" style="background:rgba(255,255,255,.06);color:var(--gris);border-style:dashed">?</div>`;
 }
 function avatar(id, cls){
   const j = D.jugadores.find(x => x.id === id) || {n:"?"};
-  return `<img class="av ${cls||""}" src="${av(id)}" alt="${j.n}" loading="lazy"
-    onerror="this.outerHTML='<div class=\\'av ${cls||""} ini\\'>${j.n.slice(0,2)}</div>'">`;
+  const c = cls ? " " + cls : "";
+  return `<img class="av${c}" src="${av(id)}" alt="${j.n}" loading="lazy"
+    onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'av${c} ini',textContent:'${j.n.slice(0,2)}'}))">`;
 }
 
 /* ---------- pintado ---------- */
 function pinta(){
   if(!D) return;
   $("#ver").textContent = D.ver || "";
-  $("#sub").textContent = `${D.jugadores.length} jugadores · ${D.rondas.length} rondas · a ${D.aJuegos} juegos`;
+  $("#sub").textContent = `${D.parejas.length} parejas · ${D.rondas.length} rondas · a ${D.juegosA} juegos de ${D.puntos}`;
   pintaChips(); pintaMesas(); pintaTabla(); pintaCuadro(); pintaJugadores(); pintaReglas();
   if(D.actualizado){
     const f = new Date(D.actualizado);
@@ -282,9 +279,7 @@ function pintaChips(){
     return `<button class="chip ${r.n===rondaSel?"on":""} ${hecha?"hecha":""}" data-r="${r.n}">Ronda ${r.n}</button>`;
   }).join("");
   $("#chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { rondaSel = +b.dataset.r; pintaChips(); pintaMesas(); });
-  const r = D.rondas.find(x => x.n === rondaSel);
-  const rest = r ? (r.descansan||[]).map(nombre).join(" · ") : "";
-  $("#rondaInfo").textContent = rest ? "descansan: " + rest : "";
+  $("#rondaInfo").textContent = `a ${D.juegosA} juegos de ${D.puntos}`;
 }
 
 function pintaMesas(){
@@ -293,36 +288,38 @@ function pintaMesas(){
   $("#mesas").innerHTML = r.mesas.map((m, i) => {
     const fin = m.ja != null && m.jb != null;
     const winA = fin && m.ja > m.jb, winB = fin && m.jb > m.ja;
-    const eq = (par, pts, win) => `<div class="equipo ${win?"win":""}">
-        <div class="dos">${avatar(par[0])}${avatar(par[1])}</div>
-        <div class="quien"><div class="n1">${nombre(par[0])}</div><div class="n2">${nombre(par[1])}</div></div>
+    const eq = (pid, pts, win) => {
+      const p = par(pid), ids = p.A || [];
+      return `<div class="equipo ${win?"win":""}">
+        <div class="dos">${ids.map(x => avatar(x)).join("")}</div>
+        <div class="quien"><div class="n1">${ids[0] != null ? nombre(ids[0]) : "?"}</div><div class="n2">${ids[1] != null ? nombre(ids[1]) : ""}</div></div>
         <div class="marcador" style="${pts==null?'color:var(--gris)':''}">${pts == null ? "–" : pts}</div></div>`;
+    };
     return `<div class="card mesa">
       <div class="top"><div class="nom">MESA ${i+1} · RONDA ${r.n}</div>
         <div class="estado ${fin?"fin":"pend"}">${fin?"FINAL":"PENDIENTE"}</div></div>
-      ${eq(m.A, m.ja, winA)}<div class="vsrow"><span>VS</span></div>${eq(m.B, m.jb, winB)}</div>`;
+      ${eq(m.pa, m.ja, winA)}<div class="vsrow"><span>VS</span></div>${eq(m.pb, m.jb, winB)}
+      <div class="pie">A ${D.juegosA} juegos de ${D.puntos} · el marcador son los juegos ganados</div></div>`;
   }).join("");
 }
 
 function pintaTabla(){
-  const S = stats(), max = Math.max(1, ...S.map(s => s.media));
-  const corteEn = Math.min(8, S.length);   // con 8 o menos entran todos: no hay corte
-  const hayCorte = S.length > corteEn;
+  const S = stats(), max = Math.max(1, ...S.map(s => s.pts));
   $("#tabla").innerHTML = S.map((s, i) => {
-    const fila = `<div class="fila ${hayCorte && i>=corteEn?"out":""} ${selJug===s.id?"sel":""}" data-j="${s.id}">
-      <span class="punto"></span><span class="pos">${i+1}</span>${avatar(s.id)}
-      <span class="nm">${s.n}</span>
-      <span class="bar"><i style="width:${Math.max(4, s.media/max*100)}%"></i></span>
-      <span class="med">${fmt(s.media)}</span><span class="pj">${s.pj}</span></div>
-      <div class="detalle ${selJug===s.id?"on":""}" data-d="${s.id}">
-        ${s.pj} partidas · ${s.pg} ganadas · ${s.jf} juegos a favor y ${s.jc} en contra · ${s.pts} puntos${s.desc?" · descansó "+s.desc:""}
+    const dos = (s.A || []).map(x => avatar(x, "min")).join("");
+    return `<div class="fila ${selPar===s.id?"sel":""}" data-j="${s.id}">
+      <span class="punto"></span><span class="pos">${i+1}</span>
+      <span class="dos">${dos}</span>
+      <span class="col"><span class="nm">${nPar(s.id)}</span>
+        <span class="bar"><i style="width:${Math.max(4, s.pts/max*100)}%"></i></span></span>
+      <span class="med">${s.pts}</span><span class="pj">${s.pj}</span></div>
+      <div class="detalle ${selPar===s.id?"on":""}" data-d="${s.id}">
+        ${s.pj} partidas · ${s.pg} ganadas · ${s.jf} juegos a favor y ${s.jc} en contra · ${s.pts} puntos
       </div>`;
-    const corte = hayCorte && i === corteEn - 1 ? `<div class="corte">CORTE · CUADRO DE ${corteEn}</div>` : "";
-    return fila + corte;
   }).join("");
   $("#tabla").querySelectorAll(".fila").forEach(f => f.onclick = () => {
     const id = +f.dataset.j;
-    selJug = (selJug === id) ? null : id;
+    selPar = (selPar === id) ? null : id;
     pintaTabla();
   });
 }
@@ -331,73 +328,67 @@ function pintaCuadro(){
   const S = stats().map(s => s.id);
   const hayDatos = D.rondas.some(r => r.mesas.some(m => m.ja != null && m.jb != null));
   const cerrado = D.fase === "cuadro" || D.fase === "fin";
-  const semis = cerrado && D.cuadro ? D.cuadro.semis : [null, null];
+  $("#cuadroInfo").textContent = `a ${D.juegosA} juegos de ${D.puntosCuadro}` +
+    (cerrado ? "" : " · se siembra al cerrar la liguilla");
 
-  const conCaras = ids => `<div class="dos">${ids.map(x => avatar(x)).join("")}</div>
-      <div class="nom">${ids.map(nombre).join(" + ")}</div>`;
-  const sinCaras = etiqueta => `<div class="dos">${ghost()}${ghost()}</div>
-      <div class="nom" style="color:var(--gris);font-weight:500">${etiqueta}</div>`;
+  const lado = (pid, etiqueta, mar) => pid
+      ? `<div class="dos">${(par(pid).A||[]).map(x => avatar(x)).join("")}</div>
+         <div class="nom">${nPar(pid)}</div>${mar!=null?`<div class="mar">${mar}</div>`:""}`
+      : `<div class="dos">${ghost()}${ghost()}</div>
+         <div class="nom" style="color:var(--gris);font-weight:500">${etiqueta}</div>`;
 
-  $("#cuadroInfo").textContent = !hayDatos ? "sin datos" : (cerrado ? "" : "provisional");
-
-  const semHtml = [0,1].map(i => {
-    const s = semis[i];
-    const pares = s ? [s.A, s.B] : (i === 0
-        ? [[S[0], S[7]], [S[3], S[4]]]
-        : [[S[1], S[6]], [S[2], S[5]]]);
-    const rot = i === 0 ? ["1.º + 8.º", "4.º + 5.º"] : ["2.º + 7.º", "3.º + 6.º"];
-    const ver = hayDatos;
+  const semis = cerrado && D.cuadro ? D.cuadro.semis : null;
+  $("#semis").innerHTML = [0,1].map(i => {
+    const s = semis ? semis[i] : null;
+    const pa = s ? s.pa : (i === 0 ? S[0] : S[1]);
+    const pb = s ? s.pb : (i === 0 ? S[3] : S[2]);
+    const rot = i === 0 ? ["1.º", "4.º"] : ["2.º", "3.º"];
+    const fin = s && s.ja != null && s.jb != null;
     return `<div class="card">
-      <div class="top" style="margin-bottom:8px"><div class="nom">SEMIFINAL ${i+1}</div></div>
+      <div class="top" style="margin-bottom:8px"><div class="nom">SEMIFINAL ${i+1}</div>
+        <div class="estado ${fin?"fin":"pend"}">${fin?"FINAL":"PENDIENTE"}</div></div>
       <div class="semi">
-        <div class="lado">${ver && pares[0].every(Boolean) ? conCaras(pares[0]) : sinCaras(rot[0])}</div>
+        <div class="lado">${hayDatos ? lado(pa, rot[0], s && s.ja!=null ? s.ja : null) : lado(null, rot[0])}</div>
         <div class="vs">VS</div>
-        <div class="lado">${ver && pares[1].every(Boolean) ? conCaras(pares[1]) : sinCaras(rot[1])}</div>
+        <div class="lado">${hayDatos ? lado(pb, rot[1], s && s.jb!=null ? s.jb : null) : lado(null, rot[1])}</div>
       </div></div>`;
   }).join("");
-  $("#semis").innerHTML = semHtml;
 
   const f = (cerrado && D.cuadro && D.cuadro.final) ? D.cuadro.final : null;
-  const ladoF = (ids, etiqueta) => ids && ids.every(Boolean)
-      ? `<div class="dos">${ids.map(x => avatar(x, "g")).join("")}</div><div class="nom">${ids.map(nombre).join(" + ")}</div>`
-      : `<div class="dos">${ghost("g")}${ghost("g")}</div><div class="nom" style="color:var(--gris);font-weight:500">${etiqueta}</div>`;
-  const ma = f && f.ja != null ? ` · ${f.ja}-${f.jb}` : "";
+  const ma = f && f.ja != null ? `${f.ja}-${f.jb}` : "";
   $("#final").innerHTML = `<div class="card final">
       <div class="semi">
-        <div class="lado">${ladoF(f && f.A, "Ganador SF1")}${ma && f ? "" : ""}</div>
+        <div class="lado">${lado(f && f.pa, "Ganador SF1", f && f.ja!=null ? f.ja : null)}</div>
         <div class="vs">VS</div>
-        <div class="lado">${ladoF(f && f.B, "Ganador SF2")}</div>
+        <div class="lado">${lado(f && f.pb, "Ganador SF2", f && f.jb!=null ? f.jb : null)}</div>
       </div>
-      <div class="trofeo">${D.campeon ? "CAMPEÓN · " + D.campeon.join(" + ") : (ma ? "FINAL" + ma : "A 3 JUEGOS")}</div></div>`;
+      <div class="trofeo">${D.campeon ? "CAMPEÓN · " + nPar(D.campeon) : (ma ? "FINAL · " + ma : `A ${D.juegosA} JUEGOS DE ${D.puntosCuadro}`)}</div></div>`;
 }
 
 function pintaJugadores(){
   const S = stats();
-  $("#hJug").textContent = "Los " + S.length;
-  $("#pjInfo").textContent = S.length + " jugadores";
-  $("#jugadores").innerHTML = S.map(s => `<div class="card jug ${selJug===s.id?"sel":""}" data-j="${s.id}">
-      ${avatar(s.id)}
-      <div class="nm">${s.n}</div>
-      <div class="st">${s.pj} partidas · ${s.pg} ganadas<br>${fmt(s.media)} de media · ${s.pts} pts</div>
-    </div>`).join("");
-  $("#jugadores").querySelectorAll(".jug").forEach(c => c.onclick = () => {
-    const id = +c.dataset.j; selJug = selJug === id ? null : id; pintaJugadores(); pintaTabla();
-  });
+  const rango = {};
+  S.forEach((s, i) => s.A.forEach(id => rango[id] = {p:s.id, pos:i+1, comp:s.A.filter(x => x !== id)}));
+  $("#hJug").textContent = "Los " + D.jugadores.length;
+  $("#pjInfo").textContent = `${D.jugadores.length} jugadores · ${D.parejas.length} parejas`;
+  $("#jugadores").innerHTML = D.jugadores.map(j => {
+    const r = rango[j.id];
+    return `<div class="card jug" data-j="${j.id}">
+      ${avatar(j.id)}
+      <div class="nm">${j.n}</div>
+      <div class="st">${r ? `Pareja <b>${r.p}</b> · con ${r.comp.map(nombre).join("")} · ${r.pos}.º` : "sin pareja"}</div>
+    </div>`;
+  }).join("");
 }
 
 function pintaReglas(){
-  const mesas = D.rondas[0].mesas.length, sentados = mesas * 4, descansan = D.jugadores.length - sentados;
-  const cuadro = Math.min(8, D.jugadores.length);
+  const n = D.parejas.length, mesas = D.rondas[0].mesas.length;
   const R = [
-    ["1", `Liguilla de ${D.rondas.length} rondas. En cada ronda se sientan ${mesas} mesas (${sentados})` +
-      (descansan > 0 ? ` y descansan ${descansan}; el sorteo reparte los descansos y nadie repite compañero.`
-                     : `; juegan los ${sentados} todas las rondas y nadie repite compañero.`)],
-    ["2", `Partidas a ${D.aJuegos} juegos ganados. Cada juego vale 1 punto y ganar la partida suma 1 más.`],
-    ["3", "La clasificación va por media de puntos por partida jugada" +
-      (descansan > 0 ? ", así el que descansa no sale perjudicado." : ".")],
-    ["4", (D.jugadores.length > cuadro ? `Los ${cuadro} primeros pasan al cuadro.` : `Los ${cuadro} pasan al cuadro.`) +
-      " Parejas: 1.º+8.º contra 4.º+5.º, y 2.º+7.º contra 3.º+6.º."],
-    ["5", "Los ganadores de las dos semifinales juegan la final."],
+    ["1", `${n} parejas fijas, sorteadas al empezar: nadie cambia de compañero en todo el torneo.`],
+    ["2", `Liguilla de ${D.rondas.length} rondas: todas contra todas una vez, ${mesas} mesas a la vez. Partidas a ${D.juegosA} juegos ganados, cada juego a ${D.puntos} puntos.`],
+    ["3", `Cada juego ganado vale 1 punto y ganar la partida suma 1 más. La partida se gana con ${D.juegosA} juegos (2-0 o 2-1).`],
+    ["4", `Clasificación por puntos; desempate por partidas ganadas y luego diferencia de juegos. Semifinales: 1.º contra 4.º y 2.º contra 3.º, a ${D.juegosA} juegos de ${D.puntosCuadro}.`],
+    ["5", `La final, a ${D.juegosA} juegos de ${D.puntosCuadro}.`],
   ];
   $("#reglas").innerHTML = R.map(([n,t]) => `<div class="regla"><b>${n}</b><span>${t}</span></div>`).join("");
 }
