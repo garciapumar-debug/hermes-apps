@@ -1,11 +1,11 @@
 {
- "ver": "v1212-192942",
+ "ver": "v1212-193905",
  "titulo": "Mus · Las Norias",
  "fase": "liguilla",
  "juegosA": 2,
  "puntos": 30,
  "puntosCuadro": 40,
- "actualizado": "2026-12-12T19:29:42+01:00",
+ "actualizado": "2026-12-12T19:39:05+01:00",
  "jugadores": [
   {
    "id": 1,
@@ -44,7 +44,7 @@
   {
    "id": 1,
    "A": [
-    4,
+    3,
     6
    ]
   },
@@ -65,7 +65,7 @@
   {
    "id": 4,
    "A": [
-    3,
+    4,
     5
    ]
   }
