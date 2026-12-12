@@ -1,4 +1,4 @@
-const C='mus-3e2b464eaa';
+const C='mus-1cd9a3d7b8';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./datos.json','./manifest.webmanifest','./icon-192.png','./fredoka.ttf'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
